@@ -1162,35 +1162,3 @@ export const getUserWalletHistory = async (req: Request, res: Response) => {
     return res.status(500).send({ success: false, message: "Internal server error" });
   }
 };
-
-export const setMealPlan = async (req: Request, res: Response) => {
-  try {
-    const { day, time, menu } = req.body as { day?: string; time?: string; menu?: string };
-    if (!day || !time) {
-      return res.status(400).send({ success: false, message: 'day and time are required' });
-    }
-
-    // Replace existing meal plan for given day+time or create new
-    const existing = await prisma.mealPlan.findFirst({ where: { day, time } });
-    if (existing) {
-      await prisma.mealPlan.update({ where: { id: existing.id }, data: { menu: menu || '' } });
-    } else {
-      await prisma.mealPlan.create({ data: { day, time, menu: menu || '' } });
-    }
-    return res.status(200).send({ success: true, message: 'Meal plan saved' });
-  } catch (error) {
-    console.error('Error saving meal plan:', error);
-    return res.status(500).send({ success: false, message: 'Internal server error' });
-  }
-};
-
-export const getMealPlans = async (_req: Request, res: Response) => {
-  try {
-    const plans = await (prisma as any).mealPlan.findMany();
-    return res.status(200).send({ success: true, plans });
-  } catch (error) {
-    console.error('Error fetching meal plans:', error);
-    return res.status(500).send({ success: false, message: 'Internal server error' });
-  }
-};
-

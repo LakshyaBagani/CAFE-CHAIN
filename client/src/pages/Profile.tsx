@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft,
   User,
@@ -13,7 +13,6 @@ import {
   CheckCircle,
   Lock
 } from 'lucide-react';
-import { Sliders } from 'lucide-react';
 import axios from 'axios';
 import { API_URL } from '../config';
 
@@ -298,13 +297,6 @@ const Profile: React.FC = () => {
             <ArrowLeft className="h-5 w-5" />
             <span className="font-medium">Back to Home</span>
           </button>
-          <Link
-            to="/choose"
-            className="inline-flex items-center space-x-2 px-3 py-2 rounded-lg text-amber-700 hover:text-amber-800 hover:bg-amber-50 transition-colors text-sm font-medium"
-          >
-            <Sliders className="h-4 w-4" />
-            <span>Preferences</span>
-          </Link>
         </div>
       </div>
 

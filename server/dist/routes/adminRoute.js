@@ -41,6 +41,4 @@ router.post("/resto/:restoId/changeStatus", adminController_1.resoStatus);
 router.get("/users", adminController_1.getAllUsers);
 router.post("/users/:userId/addWalletBalance", adminController_1.addUserWalletBalance);
 router.get("/users/:userId/walletHistory", adminController_1.getUserWalletHistory);
-router.post("/meals/set", adminController_1.setMealPlan);
-router.get("/meals", adminController_1.getMealPlans);
 exports.default = router;

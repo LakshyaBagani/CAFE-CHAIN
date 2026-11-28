@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Coffee, Utensils, Menu, X, ArrowLeft, LogOut } from 'lucide-react';
+import { Coffee, Menu, X, ArrowLeft, LogOut } from 'lucide-react';
 import AdminSidebar from '../../components/AdminSidebar';
 import { useAuth } from '../../context/AuthContext';
 
@@ -11,10 +11,6 @@ const Services: React.FC = () => {
 
   const handleRestaurantClick = () => {
     navigate('/admin/restaurants');
-  };
-
-  const handleMealClick = () => {
-    navigate('/admin/meals');
   };
 
   return (
@@ -76,36 +72,6 @@ const Services: React.FC = () => {
               </p>
               <div className="flex items-center text-amber-600 font-semibold group-hover:text-amber-700">
                 <span>Manage Restaurants</span>
-                <svg
-                  className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </div>
-            </div>
-
-            {/* Meal Option */}
-            <div
-              onClick={handleMealClick}
-              className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 hover:shadow-lg hover:border-blue-500 transition-all duration-300 cursor-pointer group"
-            >
-              <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl mb-6 group-hover:scale-110 transition-transform">
-                <Utensils className="w-8 h-8 text-white" />
-              </div>
-              <h2 className="text-2xl font-bold text-gray-900 mb-3">Meal</h2>
-              <p className="text-gray-600 mb-4">
-                Manage meal plans, subscriptions, and meal-related services
-              </p>
-              <div className="flex items-center text-blue-600 font-semibold group-hover:text-blue-700">
-                <span>Manage Meals</span>
                 <svg
                   className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform"
                   fill="none"

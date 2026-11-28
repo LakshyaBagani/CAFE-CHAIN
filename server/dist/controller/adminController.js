@@ -12,7 +12,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getMealPlans = exports.setMealPlan = exports.getUserWalletHistory = exports.addUserWalletBalance = exports.getAllUsers = exports.getDashboardStats = exports.deleteMenu = exports.editMenu = exports.changeOrderStatus = exports.resoStatus = exports.getMenuVersion = exports.changeMenuStatus = exports.deleteAds = exports.getAds = exports.runAds = exports.deliveredOrdersForDay = exports.restoOrderHistory = exports.addMenu = exports.getAdminAnalytics = exports.getRestaurantAnalytics = exports.allResto = exports.createResto = void 0;
+exports.getUserWalletHistory = exports.addUserWalletBalance = exports.getAllUsers = exports.getDashboardStats = exports.deleteMenu = exports.editMenu = exports.changeOrderStatus = exports.resoStatus = exports.getMenuVersion = exports.changeMenuStatus = exports.deleteAds = exports.getAds = exports.runAds = exports.deliveredOrdersForDay = exports.restoOrderHistory = exports.addMenu = exports.getAdminAnalytics = exports.getRestaurantAnalytics = exports.allResto = exports.createResto = void 0;
 const db_1 = __importDefault(require("../config/db"));
 const storage_1 = require("../config/storage");
 const bcrypt_1 = __importDefault(require("bcrypt"));
@@ -1056,36 +1056,3 @@ const getUserWalletHistory = (req, res) => __awaiter(void 0, void 0, void 0, fun
     }
 });
 exports.getUserWalletHistory = getUserWalletHistory;
-const setMealPlan = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        const { day, time, menu } = req.body;
-        if (!day || !time) {
-            return res.status(400).send({ success: false, message: 'day and time are required' });
-        }
-        // Replace existing meal plan for given day+time or create new
-        const existing = yield db_1.default.mealPlan.findFirst({ where: { day, time } });
-        if (existing) {
-            yield db_1.default.mealPlan.update({ where: { id: existing.id }, data: { menu: menu || '' } });
-        }
-        else {
-            yield db_1.default.mealPlan.create({ data: { day, time, menu: menu || '' } });
-        }
-        return res.status(200).send({ success: true, message: 'Meal plan saved' });
-    }
-    catch (error) {
-        console.error('Error saving meal plan:', error);
-        return res.status(500).send({ success: false, message: 'Internal server error' });
-    }
-});
-exports.setMealPlan = setMealPlan;
-const getMealPlans = (_req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    try {
-        const plans = yield db_1.default.mealPlan.findMany();
-        return res.status(200).send({ success: true, plans });
-    }
-    catch (error) {
-        console.error('Error fetching meal plans:', error);
-        return res.status(500).send({ success: false, message: 'Internal server error' });
-    }
-});
-exports.getMealPlans = getMealPlans;

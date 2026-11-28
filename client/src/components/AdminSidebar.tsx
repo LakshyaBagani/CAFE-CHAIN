@@ -21,7 +21,6 @@ const AdminSidebar: React.FC = () => {
     navigate('/login');
   };
 
-  const isMealsSection = location.pathname.startsWith('/admin/meals');
   const isServicesPage = location.pathname.startsWith('/admin/services');
 
   const baseItems = [
@@ -37,11 +36,7 @@ const AdminSidebar: React.FC = () => {
 
   const menuItems = isServicesPage
     ? baseItems
-    : [
-        ...baseItems,
-        // Show Cafe-only items unless we are inside Meals section
-        ...(!isMealsSection ? cafeOnlyItems : []),
-      ];
+    : [...baseItems, ...cafeOnlyItems];
 
   const isActive = (path: string) => {
     if (path === '/admin') {

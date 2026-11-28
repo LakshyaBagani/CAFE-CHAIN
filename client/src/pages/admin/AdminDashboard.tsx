@@ -6,7 +6,6 @@ import {
   DollarSign, 
   TrendingUp,
   Clock,
-  Utensils,
   Eye,
   BarChart3,
   ShoppingBag,
@@ -22,7 +21,6 @@ interface DashboardStats {
   totalRestaurants: number;
   totalOrders: number;
   totalRevenue: number;
-  mealRevenue: number;
   todayOrders: number;
   todayRevenue: number;
 }
@@ -33,7 +31,6 @@ const AdminDashboard: React.FC = () => {
     totalRestaurants: 0,
     totalOrders: 0,
     totalRevenue: 0,
-    mealRevenue: 0,
     todayOrders: 0,
     todayRevenue: 0
   });
@@ -68,7 +65,6 @@ const AdminDashboard: React.FC = () => {
           totalRestaurants: restaurantsFromApi.length,
           totalOrders: data.data.monthly.totalOrders,
           totalRevenue: data.data.monthly.totalRevenue,
-          mealRevenue: 0,
           todayOrders: data.data.today.totalOrders,
           todayRevenue: data.data.today.totalRevenue
         });
@@ -138,7 +134,7 @@ const AdminDashboard: React.FC = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <Link to="/admin/restaurants" className={`block bg-white rounded-xl shadow-sm border border-gray-200 p-6 ${isFetching ? 'animate-pulse' : 'hover:shadow-md transition-shadow'}`}>
           <div className="flex items-center">
             <div className="p-3 bg-blue-100 rounded-lg">
@@ -182,22 +178,6 @@ const AdminDashboard: React.FC = () => {
                 <div className="h-7 w-24 bg-gray-200 rounded animate-pulse" />
               ) : (
                 <p className="text-2xl font-bold text-gray-900">₹{stats.totalRevenue.toLocaleString()}</p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className={`bg-white rounded-xl shadow-sm border border-gray-200 p-6 ${isFetching ? 'animate-pulse' : ''}`}>
-          <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-lg">
-              <Utensils className="h-6 w-6 text-green-600" />
-            </div>
-            <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Meal Revenue</p>
-              {isFetching ? (
-                <div className="h-7 w-20 bg-gray-200 rounded animate-pulse" />
-              ) : (
-                <p className="text-2xl font-bold text-gray-900">₹{stats.mealRevenue.toLocaleString()}</p>
               )}
             </div>
           </div>
@@ -246,7 +226,7 @@ const AdminDashboard: React.FC = () => {
             <Coffee className="h-6 w-6 text-blue-600" />
             <div>
               <p className="font-medium text-blue-900">Manage Services</p>
-              <p className="text-sm text-blue-600">Manage restaurants and meal services</p>
+              <p className="text-sm text-blue-600">Manage restaurants and menus</p>
             </div>
           </Link>
 
