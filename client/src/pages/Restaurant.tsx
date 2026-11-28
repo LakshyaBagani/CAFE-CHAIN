@@ -30,7 +30,6 @@ interface Restaurant {
   location: string;
   rating: number;
   deliveryTime: string;
-  imageUrl: string;
   description: string;
 }
 
@@ -76,7 +75,6 @@ const Restaurant: React.FC = () => {
           location: foundRestaurant.location,
           rating: 4.5 + Math.random() * 0.5,
           deliveryTime: `${Math.floor(Math.random() * 30) + 15} min`,
-          imageUrl: `https://images.unsplash.com/photo-${1500000000000 + Math.random() * 1000000000}?w=800&h=400&fit=crop`,
           description: "Experience the finest cuisine with our carefully crafted menu featuring fresh ingredients and traditional recipes."
         });
       }
@@ -144,13 +142,8 @@ const Restaurant: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Restaurant Header */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-8">
-        <div className="relative h-64">
-          <img
-            src={restaurant.imageUrl}
-            alt={restaurant.name}
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+        <div className="relative h-64 bg-gradient-to-br from-amber-500 via-orange-500 to-orange-600">
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           <div className="absolute bottom-6 left-6 text-white">
             <h1 className="text-3xl font-bold mb-2">{restaurant.name}</h1>
             <p className="text-lg mb-4">{restaurant.description}</p>
@@ -219,7 +212,7 @@ const Restaurant: React.FC = () => {
         {filteredItems.map((item) => (
           <div key={item.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
             <div className="flex space-x-4">
-              <div className="relative">
+              <div className="relative flex-shrink-0">
                 <img
                   src={item.imageUrl}
                   alt={item.name}

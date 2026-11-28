@@ -455,7 +455,7 @@ const RestaurantMenu: React.FC = () => {
                 {filtered.map(item => (
                   <div key={item.id} className={`group bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 ${!item.availability ? 'opacity-75' : ''}`}>
                     <div className="relative">
-                      <img src={item.imageUrl} alt={item.name} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-300" onError={(e) => {
+                      <img src={item.imageUrl} alt={item.name} loading="lazy" className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-300" onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = 'https://via.placeholder.com/320x192?text=No+Image';
                       }} />
                       <div className="absolute top-3 right-3 flex flex-col space-y-2 z-10">

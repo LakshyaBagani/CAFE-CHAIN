@@ -306,7 +306,7 @@ const SingleOrderTracking: React.FC = () => {
                   style={{ animationDelay: `${itemIndex * 50}ms` }}
                 >
                   <div className="flex items-center space-x-4">
-                    <div className="relative">
+                    <div className="relative flex-shrink-0">
                       <img
                         src={item.menu.imageUrl}
                         alt={item.menu.name}

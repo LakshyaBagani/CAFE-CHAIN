@@ -282,7 +282,7 @@ const RestaurantOrders: React.FC = () => {
                 <img 
                   src={item.menu.imageUrl} 
                   alt={item.menu.name}
-                  className="w-12 h-12 rounded-xl object-cover shadow-sm"
+                  className="w-12 h-12 flex-shrink-0 rounded-xl object-cover shadow-sm"
                   onError={(e) => {
                     e.currentTarget.src = 'https://via.placeholder.com/32x32?text=No+Image';
                   }}

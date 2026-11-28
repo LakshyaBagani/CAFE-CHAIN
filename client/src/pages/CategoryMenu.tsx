@@ -22,7 +22,7 @@ const CategoryMenu: React.FC = () => {
   const { category, userId } = useParams<{ category: string; userId: string }>();
   const { } = useLocation();
   const { addItem, removeItem, updateQuantity, items: cartItems, setCurrentRestaurant } = useCart();
-  const { getRestaurantStatus, getCachedCategoryMenu } = useRestaurant();
+  const { restaurants, getRestaurantStatus, getCachedCategoryMenu } = useRestaurant();
   const navigate = useNavigate();
   
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -67,7 +67,7 @@ const CategoryMenu: React.FC = () => {
       description: item.description,
       imageUrl: item.imageUrl,
       restaurantId: parseInt(userId || '0'),
-      restaurantName: `Restaurant ${userId}` // Use userId instead of selectedLocation
+      restaurantName: restaurants.find(r => r.id === parseInt(userId || '0'))?.name || `Restaurant ${userId}`
     });
   };
 
@@ -129,7 +129,7 @@ const CategoryMenu: React.FC = () => {
             </h1>
             <div className="flex items-center space-x-2">
               <ShoppingCart className="w-5 h-5 text-amber-600" />
-              <span className="text-sm font-medium text-gray-700">{menuItems.length} items</span>
+              <span className="text-sm font-medium text-gray-700">{menuItems.length} {menuItems.length === 1 ? 'item' : 'items'}</span>
             </div>
           </div>
         </div>
@@ -174,17 +174,17 @@ const CategoryMenu: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
             {menuItems.map((item) => {
               const cartCount = cartCounts[item.id] || 0;
               return (
-                <div key={item.id} className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg hover:border-orange-300 hover:-translate-y-1 transition-all duration-200 group snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)]">
+                <div key={item.id} className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg hover:border-orange-300 hover:-translate-y-1 transition-all duration-200 group flex flex-col">
                   {/* Image */}
                   <div className="relative border border-gray-200 rounded-lg overflow-hidden">
                     <img
                       src={item.imageUrl}
                       alt={item.name}
-                      className="w-full h-32 object-cover"
+                      className="w-full aspect-[4/3] object-cover"
                       onError={(e) => {
                         e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
                       }}
@@ -204,7 +204,7 @@ const CategoryMenu: React.FC = () => {
                   </div>
                   
                   {/* Content */}
-                  <div className="p-3">
+                  <div className="p-3 flex-1 flex flex-col justify-between">
                     {/* Name and Description */}
                     <div className="mb-3">
                       <h3 className="text-sm font-bold text-gray-900 group-hover:text-amber-600 transition-colors line-clamp-1">

@@ -276,7 +276,7 @@ const AdminDeliveredOrders: React.FC = () => {
                       <img
                         src={oi.menu.imageUrl}
                         alt={oi.menu.name}
-                        className="w-12 h-12 object-cover rounded-lg border border-gray-200"
+                        className="w-12 h-12 flex-shrink-0 object-cover rounded-lg border border-gray-200"
                       />
                       <div className="flex-1 min-w-0">
                         <div className="text-base font-medium text-gray-900 truncate">{oi.menu.name}</div>

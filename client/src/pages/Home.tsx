@@ -26,6 +26,17 @@ interface MenuItem {
   availability?: boolean;
 }
 
+const TILE_STYLES = [
+  { color: 'from-red-400 to-red-500', shadow: 'shadow-red-200' },
+  { color: 'from-orange-400 to-orange-500', shadow: 'shadow-orange-200' },
+  { color: 'from-yellow-400 to-yellow-500', shadow: 'shadow-yellow-200' },
+  { color: 'from-amber-400 to-amber-500', shadow: 'shadow-amber-200' },
+  { color: 'from-blue-400 to-blue-500', shadow: 'shadow-blue-200' },
+  { color: 'from-pink-400 to-pink-500', shadow: 'shadow-pink-200' },
+  { color: 'from-purple-400 to-purple-500', shadow: 'shadow-purple-200' },
+  { color: 'from-gray-400 to-gray-500', shadow: 'shadow-gray-200' },
+];
+
 const Home: React.FC = () => {
   const { restoId } = useParams<{ restoId: string }>();
   const { selectedLocation, setSelectedLocation } = useLocation();
@@ -82,6 +93,11 @@ const Home: React.FC = () => {
     
     return categoriesWithItems;
   }, [allMenuItems, vegMode]);
+
+  // "What's on your mind" shows the selected café's own categories, each pictured by one of its dishes
+  const categoryTiles = useMemo(() => (
+    Object.entries(menuItemsByCategory).map(([name, items]) => ({ name, image: items[0].imageUrl }))
+  ), [menuItemsByCategory]);
 
   useEffect(() => {
     if (isInitialized && restoId && restoId !== lastRestoId && restaurants.length > 0) {
@@ -466,41 +482,34 @@ const Home: React.FC = () => {
       </div>
 
       {/* Quick Categories */}
-      <div className="px-4 py-6 lg:px-8 lg:py-4">
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="section-header text-2xl font-extrabold text-gray-900">What's on your mind?</h2>
-          <button className="text-sm text-amber-600 font-bold hover:text-amber-700 transition-all hover:scale-110">
-            See all →
-          </button>
+      {categoryTiles.length > 0 && (
+        <div className="px-4 py-6 lg:px-8 lg:py-4">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="section-header text-2xl font-extrabold text-gray-900">What's on your mind?</h2>
+          </div>
+          <div className="grid grid-cols-4 gap-4">
+            {categoryTiles.map((category, index) => {
+              const style = TILE_STYLES[index % TILE_STYLES.length];
+              return (
+                <Link
+                  key={category.name}
+                  to={`/category/${encodeURIComponent(category.name)}/${selectedLocation?.id}`}
+                  className="category-card text-center group block"
+                >
+                  <div className={`category-icon w-full max-w-22 aspect-[22/19] bg-gradient-to-br ${style.color} rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-xl ${style.shadow} group-hover:shadow-2xl overflow-hidden border-2 border-white border-opacity-50`}>
+                    <img
+                      src={category.image}
+                      alt={category.name}
+                      className="w-full h-full object-cover object-center rounded-2xl transition-transform duration-500"
+                    />
+                  </div>
+                  <span className="text-xs font-bold text-gray-700 group-hover:text-amber-600 transition-all">{category.name}</span>
+                </Link>
+              );
+            })}
+          </div>
         </div>
-        <div className="grid grid-cols-4 gap-4">
-          {[
-            { name: 'Roll', color: 'from-red-400 to-red-500', shadow: 'shadow-red-200' , image : "https://t4.ftcdn.net/jpg/10/43/52/27/360_F_1043522752_anZIFImv2LtkMbYD0h6C02X2T1B8FZmL.webp" },
-            { name: 'Burger', color: 'from-orange-400 to-orange-500', shadow: 'shadow-orange-200', image: 'https://b.zmtcdn.com/data/pictures/chains/3/20510753/b4533531eeccdb350c04fe047280aac6.jpg?fit=around|960:500&crop=960:500;*,*&crop=center' },
-            { name: 'Sandwich', color: 'from-yellow-400 to-yellow-500', shadow: 'shadow-yellow-200' , image : "https://media.istockphoto.com/id/1397193477/photo/club-sandwich-made-with-bacon-ham-turkey-cheese-lettuce-and-tomato.jpg?s=612x612&w=0&k=20&c=fjNyxTEA0L88bqENs8_SKMnfAOyWlNPGxLIxz9nsSss=" },
-            { name: 'Omelette', color: 'from-amber-400 to-amber-500', shadow: 'shadow-amber-200' , image : "https://www.indianhealthyrecipes.com/wp-content/uploads/2021/06/cheese-omelette-mozarella-omelette.jpg" },
-            { name: 'Maggie', color: 'from-blue-400 to-blue-500', shadow: 'shadow-blue-200' , image : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQUDUsGVGBR-qbYIiQEZBMwJt1Lro1cOMCV3A&s" },
-            { name: 'Mocktail', color: 'from-pink-400 to-pink-500', shadow: 'shadow-pink-200' , image : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR5cUYYbX3pDJq1ZkL356chg05-1hmXDHmK-A&s"},
-            { name: 'Fries', color: 'from-purple-400 to-purple-500', shadow: 'shadow-purple-200' , image : "https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg?cs=srgb&dl=pexels-dzeninalukac-1583884.jpg&fm=jpg" },
-            { name: 'Drinks', color: 'from-gray-400 to-gray-500', shadow: 'shadow-gray-200' , image : "https://www.shutterstock.com/image-photo/heart-shaped-latte-art-white-600nw-2506388167.jpg" }
-          ].map((category, index) => (
-            <Link
-              key={index}
-              to={`/category/${category.name}/${selectedLocation?.id || 1}`}
-              className="category-card text-center group block"
-            >
-              <div className={`category-icon w-22 h-19 bg-gradient-to-br ${category.color} rounded-2xl flex items-center justify-center mx-auto mb-2 shadow-xl ${category.shadow} group-hover:shadow-2xl overflow-hidden border-2 border-white border-opacity-50`}>
-                <img 
-                  src={category.image} 
-                  alt={category.name}
-                  className="w-full h-full object-cover object-center rounded-2xl transition-transform duration-500"
-                />
-              </div>
-              <span className="text-xs font-bold text-gray-700 group-hover:text-amber-600 transition-all">{category.name}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
+      )}
 
       {/* Trending Section */}
       {selectedLocation && getRestaurantStatus(selectedLocation.id).isOpen && (
@@ -519,20 +528,20 @@ const Home: React.FC = () => {
             {selectedLocation ? (
               <div className="space-y-4">
                 {filteredTrendingMenus.length > 0 && !trendingLoading ? (
-                  <div className="flex gap-4 overflow-x-auto pb-1 snap-x snap-mandatory lg:grid lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 lg:gap-6 lg:overflow-x-visible">
+                  <div className="flex gap-4 overflow-x-auto pb-1 snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-6 lg:overflow-x-visible">
                     {filteredTrendingMenus.slice(0, 5).map((menuItem, index) => {
                       const cartCount = cartCounts[menuItem.id] || 0;
                       return (
                         <div
                           key={menuItem.id}
-                          className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)] lg:basis-auto lg:h-72 lg:flex lg:flex-col"
+                          className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)] md:basis-[calc((100%-2rem)/3)] lg:basis-auto flex flex-col"
                         >
                           {/* Image */}
-                          <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden lg:flex-shrink-0">
+                          <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden flex-shrink-0">
                             <img
                               src={menuItem.imageUrl}
                               alt={menuItem.name}
-                              className="menu-image w-full h-32 object-cover"
+                              className="menu-image w-full aspect-[4/3] object-cover"
                               onError={(e) => {
                                 e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
                               }}
@@ -553,7 +562,7 @@ const Home: React.FC = () => {
                           </div>
 
                           {/* Content */}
-                          <div className="p-3 lg:flex-1 lg:flex lg:flex-col lg:justify-between">
+                          <div className="p-3 flex-1 flex flex-col justify-between">
                             <div className="mb-3">
                               <h3 className="text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
                                 {menuItem.name}
@@ -678,10 +687,10 @@ const Home: React.FC = () => {
                     <div className="h-6 w-48 bg-gray-200 rounded animate-pulse" />
                     <div className="h-5 w-16 bg-gray-200 rounded animate-pulse" />
                   </div>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                     {Array.from({ length: 4 }).map((__, i) => (
                       <div key={i} className="bg-white rounded-xl shadow-md border border-gray-100 overflow-hidden animate-pulse">
-                        <div className="h-32 bg-gray-200" />
+                        <div className="aspect-[4/3] bg-gray-200" />
                         <div className="p-3 space-y-2">
                           <div className="h-4 bg-gray-200 rounded w-2/3" />
                           <div className="h-3 bg-gray-200 rounded w-3/4" />
@@ -705,26 +714,27 @@ const Home: React.FC = () => {
                   {category}
                 </h2>
                 <Link
-                  to={`/category/${category}/${selectedLocation.id}`}
+                  to={`/category/${encodeURIComponent(category)}/${selectedLocation.id}`}
                   className="text-sm text-amber-600 font-bold hover:text-amber-700 transition-all hover:scale-110"
                 >
                   See all →
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 lg:gap-6">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-6">
                 {items.slice(0, 4).map((menuItem) => {
                   const cartCount = cartCounts[menuItem.id] || 0;
                   return (
                     <div
                       key={menuItem.id}
-                      className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)] lg:basis-auto lg:h-72 lg:flex lg:flex-col"
+                      className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden flex flex-col"
                     >
-                      <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden lg:flex-shrink-0">
+                      <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden flex-shrink-0">
                         <img
                           src={menuItem.imageUrl}
                           alt={menuItem.name}
-                          className="menu-image w-full h-32 object-cover"
+                          loading="lazy"
+                          className="menu-image w-full aspect-[4/3] object-cover"
                           onError={(e) => {
                             e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
                           }}
@@ -738,7 +748,7 @@ const Home: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="p-3 lg:flex-1 lg:flex lg:flex-col lg:justify-between">
+                      <div className="p-3 flex-1 flex flex-col justify-between">
                         <div className="mb-3">
                           <h3 className="text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
                             {menuItem.name}
