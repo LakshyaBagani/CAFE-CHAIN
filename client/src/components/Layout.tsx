@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { useLocation as useLocationContext } from '../context/LocationContext';
@@ -14,7 +14,6 @@ import {
   Settings,
   MapPin,
   Wallet,
-  Mic,
   ChevronDown,
   Star,
   TrendingUp
@@ -26,7 +25,6 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = ({ children }) => {
-  const [searchQuery, setSearchQuery] = useState('');
   const { vegMode, setVegMode } = useVegMode();
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [locations, setLocations] = useState<{id: number, name: string, location: string}[]>([]);
@@ -127,6 +125,19 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
       navigate(`/cafe/${selectedLocation.id}`);
     }
     
+  };
+
+  // the search text lives in ?q= so the café home can filter its dishes; typing elsewhere opens the café home
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = searchParams.get('q') || '';
+  const handleSearch = (q: string) => {
+    if (location.pathname === '/' || location.pathname.startsWith('/cafe/')) {
+      const next = new URLSearchParams(searchParams);
+      if (q) next.set('q', q); else next.delete('q');
+      setSearchParams(next, { replace: true });
+    } else if (selectedLocation) {
+      navigate(`/cafe/${selectedLocation.id}${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+    }
   };
 
   const isAdminRoute = location.pathname.startsWith('/admin');
@@ -585,17 +596,15 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                       <Search className="h-5 w-5 text-gray-400" />
                     </div>
                     <input
-                      type="text"
-                      placeholder="Search for cuisines, dishes, restaurants..."
-                      className="search-input w-full pl-12 pr-12 py-3.5 lg:py-2.5 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm bg-gray-50 focus:bg-white"
+                      type="search"
+                      placeholder="Search dishes"
+                      aria-label="Search dishes"
+                      className="search-input w-full pl-12 pr-4 py-3.5 lg:py-2.5 border-2 border-gray-200 rounded-2xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm bg-gray-50 focus:bg-white"
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => handleSearch(e.target.value)}
                       onFocus={() => setIsSearchFocused(true)}
                       onBlur={() => setIsSearchFocused(false)}
                     />
-                    <button className="absolute inset-y-0 right-0 pr-4 flex items-center hover:scale-110 transition-transform">
-                      <Mic className="h-5 w-5 text-amber-600" />
-                    </button>
                   </div>
                 </div>
 

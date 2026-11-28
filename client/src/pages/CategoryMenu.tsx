@@ -22,7 +22,7 @@ const CategoryMenu: React.FC = () => {
   const { category, userId } = useParams<{ category: string; userId: string }>();
   const { } = useLocation();
   const { addItem, removeItem, updateQuantity, items: cartItems, setCurrentRestaurant } = useCart();
-  const { restaurants, getRestaurantStatus, getCachedCategoryMenu } = useRestaurant();
+  const { restaurants, fetchRestaurants, fetchMenu, getRestaurantStatus, getCachedCategoryMenu } = useRestaurant();
   const navigate = useNavigate();
   
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
@@ -46,18 +46,26 @@ const CategoryMenu: React.FC = () => {
     // Set current restaurant for cart management
     setCurrentRestaurant(parseInt(userId));
 
-    // Only read from cached per-category menu prepared at Home/RestaurantContext
-    setLoading(true);
-    try {
-      const items = category ? getCachedCategoryMenu(parseInt(userId), category) : [];
-      setMenuItems(items || []);
-    } catch (error) {
-      console.error('Error reading cached category menu:', error);
-      setMenuItems([]);
-    } finally {
-      setLoading(false);
-    }
+    const restaurantId = parseInt(userId);
+    const readCache = () => (category ? getCachedCategoryMenu(restaurantId, category) : null) || [];
+    let cancelled = false;
+
+    // Show the per-category cache straight away when the café home already built it...
+    const cached = readCache();
+    setMenuItems(cached);
+    setLoading(cached.length === 0);
+    // ...and load the café's menu when it didn't (a shared or bookmarked link), which also fills that cache
+    fetchMenu(restaurantId)
+      .then(() => { if (!cancelled) setMenuItems(readCache()); })
+      .catch((error) => console.error('Error loading category menu:', error))
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [userId, category, navigate]);
+
+  // the café's name for cart items, when this page is the first one opened
+  useEffect(() => {
+    if (restaurants.length === 0) fetchRestaurants();
+  }, [restaurants.length, fetchRestaurants]);
 
   const handleAddToCart = (item: MenuItem) => {
     addItem({
@@ -115,19 +123,19 @@ const CategoryMenu: React.FC = () => {
       {/* Compact Header */}
       <div className="bg-white/95 backdrop-blur-sm shadow-md border-b border-amber-200">
         <div className="max-w-7xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-3">
             <button
               onClick={() => navigate('/')}
-              className="flex items-center space-x-2 text-amber-700 hover:text-amber-800 transition-colors bg-amber-50 hover:bg-amber-100 px-3 py-2 rounded-lg font-medium"
+              className="flex-shrink-0 flex items-center space-x-2 text-amber-700 hover:text-amber-800 transition-colors bg-amber-50 hover:bg-amber-100 px-3 py-2 rounded-lg font-medium"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back</span>
             </button>
-            <h1 className="text-lg font-bold text-gray-900 flex items-center">
-              <Utensils className="w-5 h-5 mr-2 text-amber-600" />
+            <h1 className="min-w-0 text-lg leading-tight font-bold text-gray-900 flex items-center text-center">
+              <Utensils className="w-5 h-5 mr-2 text-amber-600 flex-shrink-0" />
               {category}
             </h1>
-            <div className="flex items-center space-x-2">
+            <div className="flex-shrink-0 whitespace-nowrap flex items-center space-x-2">
               <ShoppingCart className="w-5 h-5 text-amber-600" />
               <span className="text-sm font-medium text-gray-700">{menuItems.length} {menuItems.length === 1 ? 'item' : 'items'}</span>
             </div>
@@ -196,8 +204,8 @@ const CategoryMenu: React.FC = () => {
                         </span>
                       </div>
                     )}
-                    <div className="absolute top-2 left-2">
-                      <span className="bg-white/90 text-gray-700 text-xs font-medium px-2 py-1 rounded-full">
+                    <div className="absolute top-2 left-2 right-2">
+                      <span className="inline-block max-w-full truncate align-top bg-white/90 text-gray-700 text-xs font-medium px-2 py-1 rounded-full">
                         {item.category}
                       </span>
                     </div>

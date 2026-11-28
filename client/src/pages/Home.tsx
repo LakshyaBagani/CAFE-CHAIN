@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useLocation } from '../context/LocationContext';
 import { useVegMode } from '../context/VegModeContext';
 import { useCart } from '../context/CartContext';
@@ -94,6 +94,16 @@ const Home: React.FC = () => {
     return categoriesWithItems;
   }, [allMenuItems, vegMode]);
 
+  // the header search box puts its text in ?q=; match it against dish names, descriptions and categories
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchQuery = (searchParams.get('q') || '').trim();
+  const searchResults = useMemo(() => {
+    const q = searchQuery.toLowerCase();
+    if (!q) return [];
+    return (vegMode ? allMenuItems.filter(item => item.veg) : allMenuItems)
+      .filter(item => `${item.name} ${item.description} ${item.category}`.toLowerCase().includes(q));
+  }, [searchQuery, allMenuItems, vegMode]);
+
   // "What's on your mind" shows the selected café's own categories, each pictured by one of its dishes
   const categoryTiles = useMemo(() => (
     Object.entries(menuItemsByCategory).map(([name, items]) => ({ name, image: items[0].imageUrl }))
@@ -151,6 +161,103 @@ const Home: React.FC = () => {
       setTrendingLoading(false);
       fetchingRef.current = false;
     }
+  };
+
+  const addToCart = (menuItem: MenuItem) => addItem({
+    id: menuItem.id,
+    name: menuItem.name,
+    price: menuItem.price,
+    description: menuItem.description,
+    imageUrl: menuItem.imageUrl,
+    restaurantId: selectedLocation?.id || 0,
+    restaurantName: selectedLocation?.name || 'Unknown'
+  });
+
+  const renderDishCard = (menuItem: MenuItem, { className = '', hot = false, lazy = false } = {}) => {
+    const cartCount = cartCounts[menuItem.id] || 0;
+    return (
+      <div
+        key={menuItem.id}
+        className={`menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden flex flex-col ${className}`}
+      >
+        {/* Image */}
+        <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden flex-shrink-0">
+          <img
+            src={menuItem.imageUrl}
+            alt={menuItem.name}
+            loading={lazy ? 'lazy' : undefined}
+            className="menu-image w-full aspect-[4/3] object-cover"
+            onError={(e) => {
+              e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
+            }}
+          />
+          {menuItem.availability === false && (
+            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+              <span className="bg-red-500 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg">
+                Unavailable
+              </span>
+            </div>
+          )}
+          {hot && (
+            <div className="hot-badge absolute top-2 left-2 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 border border-white border-opacity-30">
+              <TrendingUp className="w-3 h-3" />
+              <span>HOT</span>
+            </div>
+          )}
+        </div>
+
+        {/* Content */}
+        <div className="p-3 flex-1 flex flex-col justify-between">
+          <div className="mb-3">
+            <h3 className="text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+              {menuItem.name}
+            </h3>
+            <p className="text-xs text-gray-600 mt-1 line-clamp-2">
+              {menuItem.description}
+            </p>
+            <div className="flex flex-wrap items-center gap-1 mt-2">
+              <span className="category-badge text-xs text-gray-700 px-2 py-1 rounded-full font-semibold whitespace-nowrap">
+                {menuItem.category}
+              </span>
+              {menuItem.veg && (
+                <span className="veg-badge text-xs text-white px-2 py-1 rounded-full font-semibold whitespace-nowrap">
+                  🌱 Veg
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            <div className="price-tag text-xl">
+              ₹{menuItem.price}
+            </div>
+            {cartCount > 0 ? (
+              <QuantitySelector
+                quantity={cartCount}
+                onIncrease={() => addToCart(menuItem)}
+                onDecrease={() => {
+                  if (cartCount === 1) {
+                    removeItem(menuItem.id);
+                  } else {
+                    updateQuantity(menuItem.id, cartCount - 1);
+                  }
+                }}
+                size="small"
+              />
+            ) : (
+              <button
+                onClick={() => addToCart(menuItem)}
+                disabled={menuItem.availability === false}
+                className={`add-button flex items-center space-x-1 px-4 py-2 rounded-xl text-xs font-bold transition-all ${menuItem.availability === false ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-lg'}`}
+              >
+                <Plus className="w-3 h-3 relative z-10" />
+                <span className="relative z-10">Add</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -481,8 +588,34 @@ const Home: React.FC = () => {
         </div>
       </div>
 
+      {/* Search results */}
+      {searchQuery && selectedLocation && (
+        <div className="px-4 py-6 lg:px-8 lg:py-4">
+          <div className="flex items-center justify-between gap-3 mb-6">
+            <h2 className="section-header text-2xl font-extrabold text-gray-900 min-w-0 break-words">
+              Results for “{searchQuery}”
+            </h2>
+            <button
+              onClick={() => { const next = new URLSearchParams(searchParams); next.delete('q'); setSearchParams(next, { replace: true }); }}
+              className="flex-shrink-0 text-sm text-amber-600 font-bold hover:text-amber-700"
+            >
+              Clear
+            </button>
+          </div>
+          {searchResults.length > 0 ? (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-6">
+              {searchResults.map(menuItem => renderDishCard(menuItem))}
+            </div>
+          ) : (
+            <p className="text-gray-600 py-8 text-center">
+              No {vegMode ? 'veg ' : ''}dishes at {selectedLocation.name} match “{searchQuery}”.
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Quick Categories */}
-      {categoryTiles.length > 0 && (
+      {categoryTiles.length > 0 && !searchQuery && (
         <div className="px-4 py-6 lg:px-8 lg:py-4">
           <div className="flex items-center justify-between mb-6">
             <h2 className="section-header text-2xl font-extrabold text-gray-900">What's on your mind?</h2>
@@ -512,7 +645,7 @@ const Home: React.FC = () => {
       )}
 
       {/* Trending Section */}
-      {selectedLocation && getRestaurantStatus(selectedLocation.id).isOpen && (
+      {!searchQuery && selectedLocation && getRestaurantStatus(selectedLocation.id).isOpen && (
         <>
           <div className="px-4 py-2 lg:px-8 lg:py-1">
             <div className="flex items-center space-x-3 mb-6">
@@ -529,107 +662,10 @@ const Home: React.FC = () => {
               <div className="space-y-4">
                 {filteredTrendingMenus.length > 0 && !trendingLoading ? (
                   <div className="flex gap-4 overflow-x-auto pb-1 snap-x snap-mandatory lg:grid lg:grid-cols-5 lg:gap-6 lg:overflow-x-visible">
-                    {filteredTrendingMenus.slice(0, 5).map((menuItem, index) => {
-                      const cartCount = cartCounts[menuItem.id] || 0;
-                      return (
-                        <div
-                          key={menuItem.id}
-                          className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)] md:basis-[calc((100%-2rem)/3)] lg:basis-auto flex flex-col"
-                        >
-                          {/* Image */}
-                          <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden flex-shrink-0">
-                            <img
-                              src={menuItem.imageUrl}
-                              alt={menuItem.name}
-                              className="menu-image w-full aspect-[4/3] object-cover"
-                              onError={(e) => {
-                                e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
-                              }}
-                            />
-                            {menuItem.availability === false && (
-                              <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-                                <span className="bg-red-500 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg">
-                                  Unavailable
-                                </span>
-                              </div>
-                            )}
-                            {index < 3 && (
-                              <div className="hot-badge absolute top-2 left-2 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center space-x-1 border border-white border-opacity-30">
-                                <TrendingUp className="w-3 h-3" />
-                                <span>HOT</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Content */}
-                          <div className="p-3 flex-1 flex flex-col justify-between">
-                            <div className="mb-3">
-                              <h3 className="text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
-                                {menuItem.name}
-                              </h3>
-                              <p className="text-xs text-gray-600 mt-1 line-clamp-2">
-                                {menuItem.description}
-                              </p>
-                              <div className="flex items-center space-x-1 mt-2">
-                                <span className="category-badge text-xs text-gray-700 px-2 py-1 rounded-full font-semibold">
-                                  {menuItem.category}
-                                </span>
-                                {menuItem.veg && (
-                                  <span className="veg-badge text-xs text-white px-2 py-1 rounded-full font-semibold">
-                                    🌱 Veg
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between">
-                              <div className="price-tag text-xl">
-                                ₹{menuItem.price}
-                              </div>
-                              {cartCount > 0 ? (
-                                <QuantitySelector
-                                  quantity={cartCount}
-                                  onIncrease={() => addItem({
-                                    id: menuItem.id,
-                                    name: menuItem.name,
-                                    price: menuItem.price,
-                                    description: menuItem.description,
-                                    imageUrl: menuItem.imageUrl,
-                                    restaurantId: selectedLocation?.id || 0,
-                                    restaurantName: selectedLocation?.name || 'Unknown'
-                                  })}
-                                  onDecrease={() => {
-                                    if (cartCount === 1) {
-                                      removeItem(menuItem.id);
-                                    } else {
-                                      updateQuantity(menuItem.id, cartCount - 1);
-                                    }
-                                  }}
-                                  size="small"
-                                />
-                              ) : (
-                                <button
-                                  onClick={() => addItem({
-                                    id: menuItem.id,
-                                    name: menuItem.name,
-                                    price: menuItem.price,
-                                    description: menuItem.description,
-                                    imageUrl: menuItem.imageUrl,
-                                    restaurantId: selectedLocation?.id || 0,
-                                    restaurantName: selectedLocation?.name || 'Unknown'
-                                  })}
-                                  disabled={menuItem.availability === false}
-                                  className={`add-button flex items-center space-x-1 px-4 py-2 rounded-xl text-xs font-bold transition-all ${menuItem.availability === false ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-lg'}`}
-                                >
-                                  <Plus className="w-3 h-3 relative z-10" />
-                                  <span className="relative z-10">Add</span>
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
+                    {filteredTrendingMenus.slice(0, 5).map((menuItem, index) => renderDishCard(menuItem, {
+                      className: 'snap-start shrink-0 grow-0 basis-[calc(50%-0.5rem)] md:basis-[calc((100%-2rem)/3)] lg:basis-auto',
+                      hot: index < 3
+                    }))}
                   </div>
                 ) : vegMode && trendingMenus.length > 0 && filteredTrendingMenus.length === 0 ? (
                   <div className="text-center py-8">
@@ -677,7 +713,7 @@ const Home: React.FC = () => {
       )}
 
       {/* Category Sections */}
-      {selectedLocation && getRestaurantStatus(selectedLocation.id).isOpen && (
+      {!searchQuery && selectedLocation && getRestaurantStatus(selectedLocation.id).isOpen && (
         <div className="px-4 pb-4">
           {Object.keys(menuItemsByCategory).length === 0 && trendingLoading && (
             <>
@@ -722,100 +758,7 @@ const Home: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:gap-6">
-                {items.slice(0, 4).map((menuItem) => {
-                  const cartCount = cartCounts[menuItem.id] || 0;
-                  return (
-                    <div
-                      key={menuItem.id}
-                      className="menu-card bg-white rounded-2xl shadow-xl border-2 border-orange-100 overflow-hidden flex flex-col"
-                    >
-                      <div className="relative border-2 border-orange-50 rounded-xl overflow-hidden flex-shrink-0">
-                        <img
-                          src={menuItem.imageUrl}
-                          alt={menuItem.name}
-                          loading="lazy"
-                          className="menu-image w-full aspect-[4/3] object-cover"
-                          onError={(e) => {
-                            e.currentTarget.src = 'https://via.placeholder.com/200x128?text=No+Image';
-                          }}
-                        />
-                        {menuItem.availability === false && (
-                          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center">
-                            <span className="bg-red-500 text-white px-4 py-2 rounded-full text-xs font-bold shadow-lg">
-                              Unavailable
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="p-3 flex-1 flex flex-col justify-between">
-                        <div className="mb-3">
-                          <h3 className="text-sm font-bold text-gray-900 group-hover:text-orange-600 transition-colors line-clamp-1">
-                            {menuItem.name}
-                          </h3>
-                          <p className="text-xs text-gray-600 mt-1 line-clamp-2">
-                            {menuItem.description}
-                          </p>
-                          <div className="flex items-center space-x-1 mt-2">
-                            <span className="category-badge text-xs text-gray-700 px-2 py-1 rounded-full font-semibold">
-                              {menuItem.category}
-                            </span>
-                            {menuItem.veg && (
-                              <span className="veg-badge text-xs text-white px-2 py-1 rounded-full font-semibold">
-                                🌱 Veg
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="price-tag text-xl">
-                            ₹{menuItem.price}
-                          </div>
-                          {cartCount > 0 ? (
-                            <QuantitySelector
-                              quantity={cartCount}
-                              onIncrease={() => addItem({
-                                id: menuItem.id,
-                                name: menuItem.name,
-                                price: menuItem.price,
-                                description: menuItem.description,
-                                imageUrl: menuItem.imageUrl,
-                                restaurantId: selectedLocation?.id || 0,
-                                restaurantName: selectedLocation?.name || 'Unknown'
-                              })}
-                              onDecrease={() => {
-                                if (cartCount === 1) {
-                                  removeItem(menuItem.id);
-                                } else {
-                                  updateQuantity(menuItem.id, cartCount - 1);
-                                }
-                              }}
-                              size="small"
-                            />
-                          ) : (
-                            <button
-                              onClick={() => addItem({
-                                id: menuItem.id,
-                                name: menuItem.name,
-                                price: menuItem.price,
-                                description: menuItem.description,
-                                imageUrl: menuItem.imageUrl,
-                                restaurantId: selectedLocation?.id || 0,
-                                restaurantName: selectedLocation?.name || 'Unknown'
-                              })}
-                              disabled={menuItem.availability === false}
-                              className={`add-button flex items-center space-x-1 px-4 py-2 rounded-xl text-xs font-bold transition-all ${menuItem.availability === false ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white shadow-lg'}`}
-                            >
-                              <Plus className="w-3 h-3 relative z-10" />
-                              <span className="relative z-10">Add</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
+                {items.slice(0, 4).map((menuItem) => renderDishCard(menuItem, { lazy: true }))}
               </div>
             </div>
           ))}
