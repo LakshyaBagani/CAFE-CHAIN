@@ -1,0 +1,338 @@
+[
+  {
+    "name": "Sojo Café",
+    "location": "Koramangala, Bengaluru",
+    "number": "9800000001",
+    "email": "sojo@cafechain.local",
+    "menu": [
+      {
+        "name": "Cappuccino",
+        "price": 140,
+        "description": "Double-shot espresso under silky steamed milk, crowned with velvety microfoam.",
+        "veg": true,
+        "category": "Coffee",
+        "photo": "sojo/cappuccino.jpg"
+      },
+      {
+        "name": "Cold Brew",
+        "price": 170,
+        "description": "Coffee slow-steeped for 16 hours and poured over ice: smooth, bold, never bitter.",
+        "veg": true,
+        "category": "Coffee",
+        "photo": "sojo/cold-brew.jpg"
+      },
+      {
+        "name": "Virgin Mojito Mocktail",
+        "price": 180,
+        "description": "Fresh mint and lime muddled with cane sugar, topped with soda and crushed ice.",
+        "veg": true,
+        "category": "Coolers",
+        "photo": "sojo/virgin-mojito-mocktail.jpg"
+      },
+      {
+        "name": "Iced Lemon Tea",
+        "price": 150,
+        "description": "Fresh-brewed black tea chilled over ice with a squeeze of lemon and a touch of honey.",
+        "veg": true,
+        "category": "Coolers",
+        "photo": "sojo/iced-lemon-tea.jpg"
+      },
+      {
+        "name": "Masala Omelette",
+        "price": 150,
+        "description": "Fluffy three-egg omelette with onion, green chilli, coriander and a pinch of masala.",
+        "veg": false,
+        "category": "Breakfast",
+        "photo": "sojo/masala-omelette.jpg"
+      },
+      {
+        "name": "Avocado Toast",
+        "price": 300,
+        "description": "Fanned Hass avocado on toasted multigrain bread with flaky sea salt and toasted sesame.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "sojo/avocado-toast.jpg"
+      },
+      {
+        "name": "Club Sandwich",
+        "price": 220,
+        "description": "Triple-decker grilled toast with chicken, boiled egg, tomato, cucumber and mustard mayo.",
+        "veg": false,
+        "category": "Sandwiches & Burgers",
+        "photo": "sojo/club-sandwich.jpg"
+      },
+      {
+        "name": "Classic Veg Burger",
+        "price": 210,
+        "description": "Crisp veggie patty, lettuce, tomato and red cabbage in a sesame bun, with salted fries.",
+        "veg": true,
+        "category": "Sandwiches & Burgers",
+        "photo": "sojo/classic-veg-burger.jpg"
+      },
+      {
+        "name": "Crispy Chicken Burger",
+        "price": 260,
+        "description": "Crunchy buttermilk fried chicken, iceberg lettuce and garlic mayo in a toasted sesame bun.",
+        "veg": false,
+        "category": "Sandwiches & Burgers",
+        "photo": "sojo/crispy-chicken-burger.jpg"
+      },
+      {
+        "name": "Margherita Pizza",
+        "price": 280,
+        "description": "Stone-baked base with tangy tomato sauce, melting fresh mozzarella and torn basil.",
+        "veg": true,
+        "category": "Mains",
+        "photo": "sojo/margherita-pizza.jpg"
+      },
+      {
+        "name": "Penne Arrabbiata",
+        "price": 260,
+        "description": "Penne tossed in a fiery garlic, red chilli and tomato sauce, finished with fresh basil.",
+        "veg": true,
+        "category": "Mains",
+        "photo": "sojo/penne-arrabbiata.jpg"
+      },
+      {
+        "name": "Chocolate Brownie",
+        "price": 120,
+        "description": "Dense, fudgy dark chocolate brownie finished with a glossy chocolate sauce drizzle.",
+        "veg": true,
+        "category": "Desserts",
+        "photo": "sojo/chocolate-brownie.jpg"
+      },
+      {
+        "name": "Blueberry Cheesecake",
+        "price": 240,
+        "description": "Creamy baked cheesecake on a buttery biscuit base under a thick blueberry compote.",
+        "veg": true,
+        "category": "Desserts",
+        "photo": "sojo/blueberry-cheesecake.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Chai Junction",
+    "location": "Indiranagar, Bengaluru",
+    "number": "9800000002",
+    "email": "chai@cafechain.local",
+    "menu": [
+      {
+        "name": "Masala Chai",
+        "price": 40,
+        "description": "Strong milky tea brewed with ginger, cardamom, cloves and cinnamon.",
+        "veg": true,
+        "category": "Chai & Coffee",
+        "photo": "chai-junction/masala-chai.jpg"
+      },
+      {
+        "name": "Filter Coffee",
+        "price": 45,
+        "description": "Frothy South Indian decoction coffee with hot milk, served in a steel davara.",
+        "veg": true,
+        "category": "Chai & Coffee",
+        "photo": "chai-junction/filter-coffee.jpg"
+      },
+      {
+        "name": "Sweet Lassi",
+        "price": 80,
+        "description": "Thick, chilled sweet curd lassi in a clay kulhad, topped with fresh malai.",
+        "veg": true,
+        "category": "Drinks",
+        "photo": "chai-junction/sweet-lassi.jpg"
+      },
+      {
+        "name": "Fresh Lime Soda",
+        "price": 50,
+        "description": "Fizzy soda with freshly squeezed lime over ice, served sweet or salted.",
+        "veg": true,
+        "category": "Drinks",
+        "photo": "chai-junction/fresh-lime-soda.jpg"
+      },
+      {
+        "name": "Vada Pav",
+        "price": 50,
+        "description": "Spicy potato vada in a soft pav, with green chutney and a fried chilli.",
+        "veg": true,
+        "category": "Street Snacks",
+        "photo": "chai-junction/vada-pav.jpg"
+      },
+      {
+        "name": "Pav Bhaji",
+        "price": 130,
+        "description": "Buttery mashed vegetable bhaji with toasted pav, chopped onion and lemon.",
+        "veg": true,
+        "category": "Street Snacks",
+        "photo": "chai-junction/pav-bhaji.jpg"
+      },
+      {
+        "name": "French Fries",
+        "price": 90,
+        "description": "Golden, crispy salted fries served with tomato ketchup.",
+        "veg": true,
+        "category": "Street Snacks",
+        "photo": "chai-junction/french-fries.jpg"
+      },
+      {
+        "name": "Samosa",
+        "price": 40,
+        "description": "Flaky samosas stuffed with spiced potato and peas, with green and red chutney.",
+        "veg": true,
+        "category": "Street Snacks",
+        "photo": "chai-junction/samosa.jpg"
+      },
+      {
+        "name": "Paneer Kathi Roll",
+        "price": 140,
+        "description": "Soft roti rolled around spicy paneer masala, onions and crunchy carrot.",
+        "veg": true,
+        "category": "Rolls",
+        "photo": "chai-junction/paneer-kathi-roll.jpg"
+      },
+      {
+        "name": "Chicken Kathi Roll",
+        "price": 160,
+        "description": "Flaky paratha wrapped around smoky chicken tikka and onions, with mint chutney.",
+        "veg": false,
+        "category": "Rolls",
+        "photo": "chai-junction/chicken-kathi-roll.jpg"
+      },
+      {
+        "name": "Masala Maggi",
+        "price": 80,
+        "description": "Masala Maggi tossed with sweet corn, carrots, beans and capsicum.",
+        "veg": true,
+        "category": "Maggi & Chaat",
+        "photo": "chai-junction/masala-maggi.jpg"
+      },
+      {
+        "name": "Pani Puri",
+        "price": 60,
+        "description": "Crisp puris stuffed with spiced potato, with tangy mint pani on the side.",
+        "veg": true,
+        "category": "Maggi & Chaat",
+        "photo": "chai-junction/pani-puri.jpg"
+      },
+      {
+        "name": "Bhel Puri",
+        "price": 60,
+        "description": "Puffed rice tossed with sev, onion, tomato, coriander and sweet-tangy chutneys.",
+        "veg": true,
+        "category": "Maggi & Chaat",
+        "photo": "chai-junction/bhel-puri.jpg"
+      }
+    ]
+  },
+  {
+    "name": "South Spice",
+    "location": "HSR Layout, Bengaluru",
+    "number": "9800000003",
+    "email": "southspice@cafechain.local",
+    "menu": [
+      {
+        "name": "Masala Dosa",
+        "price": 110,
+        "description": "Crisp golden dosa rolled around spiced potato, with coconut chutney and sambar.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "south-spice/masala-dosa.jpg"
+      },
+      {
+        "name": "Idli Sambar",
+        "price": 80,
+        "description": "Soft steamed rice cakes with piping-hot sambar and fresh coconut chutney.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "south-spice/idli-sambar.jpg"
+      },
+      {
+        "name": "Medu Vada",
+        "price": 80,
+        "description": "Crisp urad dal vadas, fluffy inside, served with sambar and two chutneys.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "south-spice/medu-vada.jpg"
+      },
+      {
+        "name": "Ven Pongal",
+        "price": 90,
+        "description": "Creamy rice and moong dal tempered with ghee, pepper, cumin and cashews.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "south-spice/ven-pongal.jpg"
+      },
+      {
+        "name": "Onion Tomato Uttapam",
+        "price": 130,
+        "description": "Thick, fluffy rice pancake topped with onion, tomato and capsicum, with chutney.",
+        "veg": true,
+        "category": "Breakfast",
+        "photo": "south-spice/onion-tomato-uttapam.jpg"
+      },
+      {
+        "name": "Bisi Bele Bath",
+        "price": 120,
+        "description": "Karnataka's spicy lentil rice with vegetables and ghee, served with raita and boondi.",
+        "veg": true,
+        "category": "Rice & Meals",
+        "photo": "south-spice/bisi-bele-bath.jpg"
+      },
+      {
+        "name": "Curd Rice",
+        "price": 100,
+        "description": "Cool, creamy curd rice tempered with mustard and curry leaves, topped with pomegranate.",
+        "veg": true,
+        "category": "Rice & Meals",
+        "photo": "south-spice/curd-rice.jpg"
+      },
+      {
+        "name": "South Indian Meals",
+        "price": 200,
+        "description": "A banana-leaf spread of rice, sambar, rasam, poriyal, papad, curd and the day's sweet.",
+        "veg": true,
+        "category": "Rice & Meals",
+        "photo": "south-spice/south-indian-meals.jpg"
+      },
+      {
+        "name": "Paneer Tikka",
+        "price": 240,
+        "description": "Paneer cubes marinated in spiced yoghurt, charred in the tandoor with onion and tomato.",
+        "veg": true,
+        "category": "Mains",
+        "photo": "south-spice/paneer-tikka.jpg"
+      },
+      {
+        "name": "Butter Chicken",
+        "price": 320,
+        "description": "Tandoori chicken simmered in a silky tomato, butter and cream gravy.",
+        "veg": false,
+        "category": "Mains",
+        "photo": "south-spice/butter-chicken.jpg"
+      },
+      {
+        "name": "Hyderabadi Biryani",
+        "price": 290,
+        "description": "Fragrant dum-cooked basmati layered with spiced chicken, served with raita and salan.",
+        "veg": false,
+        "category": "Mains",
+        "photo": "south-spice/hyderabadi-biryani.jpg"
+      },
+      {
+        "name": "Filter Coffee",
+        "price": 50,
+        "description": "Strong chicory-blend decoction with frothy hot milk, served in a steel davara-tumbler.",
+        "veg": true,
+        "category": "Sweets & Beverages",
+        "photo": "south-spice/filter-coffee.jpg"
+      },
+      {
+        "name": "Mysore Pak",
+        "price": 70,
+        "description": "Melt-in-the-mouth Karnataka sweet of gram flour, sugar and generous ghee.",
+        "veg": true,
+        "category": "Sweets & Beverages",
+        "photo": "south-spice/mysore-pak.jpg"
+      }
+    ]
+  }
+]
