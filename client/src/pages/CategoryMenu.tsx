@@ -186,7 +186,7 @@ const CategoryMenu: React.FC = () => {
             {menuItems.map((item) => {
               const cartCount = cartCounts[item.id] || 0;
               return (
-                <div key={item.id} className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg hover:border-orange-300 hover:-translate-y-1 transition-all duration-200 group flex flex-col">
+                <div key={item.id} className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden hover:shadow-lg hover:border-orange-300 transition-shadow duration-200 group flex flex-col">
                   {/* Image */}
                   <div className="relative border border-gray-200 rounded-lg overflow-hidden">
                     <img

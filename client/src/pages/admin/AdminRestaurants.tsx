@@ -246,7 +246,7 @@ const AdminRestaurants: React.FC = () => {
           <div 
             key={restaurant.id} 
             onClick={() => navigate(`/admin/restaurants/${restaurant.id}/orders`)}
-            className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md cursor-pointer hover:scale-105 transform transition-all duration-200"
+            className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md cursor-pointer transition-shadow duration-200"
           >
             <div className="p-6">
               <div className="flex items-start justify-between mb-4">

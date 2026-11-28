@@ -346,10 +346,6 @@ const Home: React.FC = () => {
           z-index: -1;
         }
 
-        .category-card:hover::before {
-          opacity: 1;
-          animation: shimmer 2s ease-in-out infinite;
-        }
 
         .category-card:nth-child(1) { animation-delay: 0.05s; }
         .category-card:nth-child(2) { animation-delay: 0.1s; }
@@ -360,40 +356,16 @@ const Home: React.FC = () => {
         .category-card:nth-child(7) { animation-delay: 0.35s; }
         .category-card:nth-child(8) { animation-delay: 0.4s; }
 
-        .category-card:hover {
-          transform: translateY(-8px) scale(1.08) rotate(2deg);
-          filter: brightness(1.1);
-        }
-
-        .category-card:active {
-          transform: translateY(-4px) scale(1.02);
-        }
 
         .menu-card {
           animation: fadeInUp 0.7s ease backwards;
-          transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: box-shadow 0.2s ease;
           position: relative;
         }
 
-        .menu-card::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          border-radius: 0.75rem;
-          background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.5), transparent);
-          opacity: 0;
-          transition: opacity 0.3s ease;
-          pointer-events: none; /* decorative shimmer: must not swallow taps on the Add buttons */
-        }
-
-        .menu-card:hover::after {
-          opacity: 1;
-          animation: shimmer 1.5s ease-in-out;
-        }
-
+        /* hover only deepens the shadow: no lift, zoom, tilt or shimmer */
         .menu-card:hover {
-          transform: translateY(-8px) scale(1.03);
-          box-shadow: 0 20px 40px rgba(251, 146, 60, 0.25), 0 10px 20px rgba(0, 0, 0, 0.1);
+          box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
         }
 
         .menu-card:nth-child(1) { animation-delay: 0.1s; }
@@ -445,13 +417,6 @@ const Home: React.FC = () => {
           animation: gentleFloat 3s ease-in-out infinite;
         }
 
-        .menu-image {
-          transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .menu-card:hover .menu-image {
-          transform: scale(1.15) rotate(2deg);
-        }
 
         .hot-badge {
           animation: pulseGlow 2s ease-in-out infinite;
@@ -475,32 +440,12 @@ const Home: React.FC = () => {
         }
 
         .add-button {
-          transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+          transition: box-shadow 0.2s ease, background-color 0.2s ease;
           position: relative;
-          overflow: hidden;
-        }
-
-        .add-button::before {
-          content: '';
-          position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 0;
-          height: 0;
-          border-radius: 50%;
-          background: rgba(255, 255, 255, 0.5);
-          transform: translate(-50%, -50%);
-          transition: width 0.6s, height 0.6s;
-        }
-
-        .add-button:hover::before {
-          width: 300px;
-          height: 300px;
         }
 
         .add-button:hover {
-          transform: scale(1.1);
-          box-shadow: 0 5px 15px rgba(251, 146, 60, 0.4);
+          box-shadow: 0 4px 12px rgba(251, 146, 60, 0.35);
         }
 
         .price-tag {
@@ -548,20 +493,7 @@ const Home: React.FC = () => {
           transition: all 0.3s ease;
         }
 
-        .menu-card:hover .category-badge {
-          background: linear-gradient(135deg, #fef3c7, #fde68a);
-          transform: translateY(-2px);
-        }
 
-        @media (max-width: 768px) {
-          .category-card:hover {
-            transform: translateY(-6px) scale(1.05);
-          }
-          
-          .menu-card:hover {
-            transform: translateY(-6px) scale(1.02);
-          }
-        }
       `}</style>
 
       {/* Promotional Banner */}
