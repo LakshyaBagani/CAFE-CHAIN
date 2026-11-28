@@ -12,8 +12,8 @@ const generateAdminToken = async (res:Response) : Promise<string> =>{
     res.cookie("jwt",token,{
         maxAge: 15 * 24 * 60 * 60 * 1000,
 		httpOnly: true,
-		sameSite: "lax", 
-		secure: false,
+		sameSite: "none", // the API and the frontend are on different sites
+		secure: true,
     })
     return token;
 }

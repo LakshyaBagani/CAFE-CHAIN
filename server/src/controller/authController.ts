@@ -85,8 +85,10 @@ export const Login = async (req: Request, res: Response) => {
 export const Logout = async (req:Request,res:Response) => {
     try {
         
-        res.clearCookie("jwt")
-        res.clearCookie("adminSession")
+        // same attributes the login cookie was set with, or a cross-site browser ignores the clear
+        const cookieOptions = { httpOnly: true, sameSite: "none" as const, secure: true };
+        res.clearCookie("jwt", cookieOptions)
+        res.clearCookie("adminSession", cookieOptions)
         
         return res.status(200).send({success:true , message:"User log out successfully"})
     } catch (error) {
