@@ -19,8 +19,9 @@ export const createOrder = async (req: AuthRequest, res: Response) => {
     for(let i = 0; i < orderItems.length; i++){
       const { dishName, quantity } = orderItems[i];
       
+      // dish names are only unique within a café, so match on the café too
       const menuItem = await prisma.menu.findFirst({
-        where: { name: dishName }
+        where: { name: dishName, restoId: parseInt(restoId) }
       });
 
       if (!menuItem) {

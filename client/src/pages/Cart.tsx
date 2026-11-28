@@ -124,7 +124,8 @@ const Cart: React.FC = () => {
     return getSubtotal() + getTotalTax();
   };
 
-  if (items.length === 0) {
+  // placing an order empties the cart, so the success screen (step 3) must win over the empty-cart view
+  if (items.length === 0 && checkoutStep !== 3) {
     return (
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Header with back button */}

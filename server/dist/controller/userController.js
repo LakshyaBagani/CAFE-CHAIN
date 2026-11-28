@@ -38,8 +38,9 @@ const createOrder = (req, res) => __awaiter(void 0, void 0, void 0, function* ()
         });
         for (let i = 0; i < orderItems.length; i++) {
             const { dishName, quantity } = orderItems[i];
+            // dish names are only unique within a café, so match on the café too
             const menuItem = yield db_1.default.menu.findFirst({
-                where: { name: dishName }
+                where: { name: dishName, restoId: parseInt(restoId) }
             });
             if (!menuItem) {
                 return res.status(404).send({
