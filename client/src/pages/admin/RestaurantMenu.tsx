@@ -11,9 +11,100 @@ interface MenuItem {
   description: string;
   imageUrl: string;
   category: string;
-  type: string;
+  veg: boolean;
   availability: boolean;
 }
+
+// the owner's list includes unavailable dishes (the customer menu endpoint leaves them out)
+const ownerMenuUrl = (restaurantId?: string) => `${API_URL}/admin/resto/${restaurantId}/menu?t=${Date.now()}`;
+
+type ApiMenuRow = Omit<MenuItem, 'veg' | 'availability'> & { veg?: boolean; availability?: boolean };
+
+/** The server's own message for a failed request, when it sent one. */
+const serverMessage = (error: unknown): string | undefined =>
+  axios.isAxiosError(error) ? error.response?.data?.message : undefined;
+
+const toMenuItem = (m: ApiMenuRow): MenuItem => ({
+  id: m.id,
+  name: m.name,
+  price: m.price,
+  description: m.description,
+  imageUrl: m.imageUrl,
+  category: m.category,
+  veg: m.veg === true,
+  availability: m.availability !== undefined ? m.availability : true
+});
+
+const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500';
+
+/** 4:3 photo box (the same shape the menu cards use) showing a newly picked file, or else the current photo. */
+const PhotoField: React.FC<{ file: File | null; currentUrl?: string; onChange: (file: File | null) => void; required?: boolean }> = ({ file, currentUrl, onChange, required }) => {
+  const [preview, setPreview] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!file) { setPreview(undefined); return; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const shown = preview || currentUrl;
+  return (
+    <div>
+      <label className="block text-sm font-medium text-gray-700 mb-1">Photo</label>
+      <div className="w-full aspect-[4/3] rounded-lg overflow-hidden border-2 border-dashed border-gray-300 bg-gray-50 flex items-center justify-center">
+        {shown ? (
+          <img src={shown} alt="Dish photo preview" className="w-full h-full object-cover" />
+        ) : (
+          <Upload className="h-8 w-8 text-gray-400" />
+        )}
+      </div>
+      <div className="mt-2 flex items-center justify-between text-sm">
+        <label className="cursor-pointer font-medium text-amber-600 hover:text-amber-500">
+          <span>{shown ? 'Change photo' : 'Choose photo'}</span>
+          <input
+            type="file"
+            className="sr-only"
+            accept="image/jpeg,image/png,image/webp"
+            required={required && !file}
+            onChange={(e) => onChange(e.target.files?.[0] || null)}
+          />
+        </label>
+        {file && (
+          <button type="button" onClick={() => onChange(null)} className="text-red-600 hover:text-red-800">
+            {currentUrl ? 'Keep current photo' : 'Remove'}
+          </button>
+        )}
+      </div>
+      <p className="text-xs text-gray-500 mt-1">{file ? file.name : 'JPG, PNG or WebP up to 5MB. Landscape photos fit best.'}</p>
+    </div>
+  );
+};
+
+const VegToggle: React.FC<{ veg: boolean; onChange: (veg: boolean) => void }> = ({ veg, onChange }) => (
+  <div>
+    <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+    <div className="grid grid-cols-2 rounded-lg border border-gray-300 overflow-hidden text-sm font-medium" role="radiogroup" aria-label="Veg or non-veg">
+      <button type="button" role="radio" aria-checked={veg} onClick={() => onChange(true)}
+        className={`py-2 ${veg ? 'bg-green-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>Veg</button>
+      <button type="button" role="radio" aria-checked={!veg} onClick={() => onChange(false)}
+        className={`py-2 ${!veg ? 'bg-red-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>Non-veg</button>
+    </div>
+  </div>
+);
+
+const CategoryField: React.FC<{ value: string; onChange: (value: string) => void }> = ({ value, onChange }) => (
+  <div>
+    <label className="block text-sm font-medium text-gray-700 mb-1">Category</label>
+    <input
+      type="text"
+      list="menu-categories"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className={inputClass}
+      placeholder="Pick one or type a new one"
+      required
+    />
+  </div>
+);
 
 const RestaurantMenu: React.FC = () => {
   const { restaurantId } = useParams<{ restaurantId: string }>();
@@ -21,21 +112,23 @@ const RestaurantMenu: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [editForm, setEditForm] = useState({
     name: '',
     price: '',
-    description: ''
+    description: '',
+    category: '',
+    veg: true
   });
+  const [editImage, setEditImage] = useState<File | null>(null);
   const [updatingStatus, setUpdatingStatus] = useState<number | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [showAddMenuModal, setShowAddMenuModal] = useState(false);
   const [newMenuItem, setNewMenuItem] = useState({
     name: '',
     price: '',
     description: '',
-    type: 'Veg',
+    veg: true,
     category: ''
   });
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -45,7 +138,7 @@ const RestaurantMenu: React.FC = () => {
     const fetchMenu = async () => {
       try {
         // Check if we have cached menu data
-        const cacheKey = `menu_${restaurantId}`;
+        const cacheKey = `admin_menu_${restaurantId}`;
         const cachedMenu = localStorage.getItem(cacheKey);
         const cachedTimestamp = localStorage.getItem(`${cacheKey}_timestamp`);
         const cachedVersion = localStorage.getItem(`${cacheKey}_version`);
@@ -71,26 +164,10 @@ const RestaurantMenu: React.FC = () => {
             }
             
             // Version changed, fetch fresh menu data
-            const res = await axios.get(`${API_URL}/user/resto/${restaurantId}/menu?t=${Date.now()}`, {
-              withCredentials: true,
-              headers: {
-                'Cache-Control': 'no-cache, no-store, must-revalidate',
-                'Pragma': 'no-cache',
-                'Expires': '0'
-              }
-            });
+            const res = await axios.get(ownerMenuUrl(restaurantId), { withCredentials: true });
             
             if (res.data.success) {
-              const items: MenuItem[] = res.data.menu.map((m: any) => ({
-                id: m.id,
-                name: m.name,
-                price: m.price,
-                description: m.description,
-                imageUrl: m.imageUrl,
-                category: m.category,
-                type: m.type,
-                availability: m.availability !== undefined ? m.availability : true
-              }));
+              const items: MenuItem[] = res.data.menu.map(toMenuItem);
               
               // Update cache with fresh data
               localStorage.setItem(cacheKey, JSON.stringify(items));
@@ -104,26 +181,10 @@ const RestaurantMenu: React.FC = () => {
           }
         } else {
           // No cached data, fetch from server
-          const res = await axios.get(`${API_URL}/user/resto/${restaurantId}/menu?t=${Date.now()}`, {
-            withCredentials: true,
-            headers: {
-              'Cache-Control': 'no-cache, no-store, must-revalidate',
-              'Pragma': 'no-cache',
-              'Expires': '0'
-            }
-          });
+          const res = await axios.get(ownerMenuUrl(restaurantId), { withCredentials: true });
           
           if (res.data.success) {
-            const items: MenuItem[] = res.data.menu.map((m: any) => ({
-              id: m.id,
-              name: m.name,
-              price: m.price,
-              description: m.description,
-              imageUrl: m.imageUrl,
-              category: m.category,
-              type: m.type,
-              availability: m.availability !== undefined ? m.availability : true
-            }));
+            const items: MenuItem[] = res.data.menu.map(toMenuItem);
             
             // Cache the fresh data
             localStorage.setItem(cacheKey, JSON.stringify(items));
@@ -162,6 +223,9 @@ const RestaurantMenu: React.FC = () => {
     return byCat;
   }, [menu]);
 
+  // the café's existing categories, offered as suggestions in the add and edit forms
+  const categories = useMemo(() => [...new Set(menu.map(item => item.category).filter(Boolean))].sort(), [menu]);
+
   const handleDeleteMenu = async (menuId: number) => {
     if (!confirm('Are you sure you want to delete this menu item?')) return;
     
@@ -176,7 +240,7 @@ const RestaurantMenu: React.FC = () => {
         setMenu(updatedMenu);
         
         // Update cache
-        const cacheKey = `menu_${restaurantId}`;
+        const cacheKey = `admin_menu_${restaurantId}`;
         localStorage.setItem(cacheKey, JSON.stringify(updatedMenu));
         
         const { showToast } = await import('../../utils/toast');
@@ -187,61 +251,62 @@ const RestaurantMenu: React.FC = () => {
       }
     } catch (error) {
       const { showToast } = await import('../../utils/toast');
-      showToast('Failed to delete menu item', 'error');
+      showToast(serverMessage(error) || 'Failed to delete menu item', 'error');
     } finally {
       setDeletingId(null);
     }
   };
 
   const handleEditMenu = (item: MenuItem) => {
-    setEditingId(item.id);
+    setEditingItem(item);
+    setEditImage(null);
     setEditForm({
       name: item.name,
       price: item.price.toString(),
-      description: item.description
+      description: item.description,
+      category: item.category,
+      veg: item.veg
     });
   };
 
   const handleSaveEdit = async () => {
-    if (!editingId) return;
+    if (!editingItem) return;
     
     try {
       setSavingEdit(true);
-      const response = await axios.post(`${API_URL}/admin/resto/${restaurantId}/editMenu`, {
-        menuId: editingId,
-        name: editForm.name,
-        price: editForm.price,
-        description: editForm.description
-      }, {
+      const formData = new FormData();
+      formData.append('menuId', String(editingItem.id));
+      formData.append('name', editForm.name);
+      formData.append('price', editForm.price);
+      formData.append('description', editForm.description);
+      formData.append('category', editForm.category);
+      formData.append('veg', String(editForm.veg));
+      if (editImage) formData.append('image', editImage);
+
+      const response = await axios.post(`${API_URL}/admin/resto/${restaurantId}/editMenu`, formData, {
         withCredentials: true
       });
       
       if (response.data.success) {
-        const updatedMenu = menu.map(item => 
-          item.id === editingId 
-            ? { ...item, name: editForm.name, price: parseFloat(editForm.price), description: editForm.description }
-            : item
-        );
+        const saved = toMenuItem(response.data.menu);
+        const updatedMenu = menu.map(item => item.id === saved.id ? saved : item);
         setMenu(updatedMenu);
         
         // Update cache
-        const cacheKey = `menu_${restaurantId}`;
+        const cacheKey = `admin_menu_${restaurantId}`;
         localStorage.setItem(cacheKey, JSON.stringify(updatedMenu));
         
-        setSaveSuccess(true);
         const { showToast } = await import('../../utils/toast');
         showToast('Menu item updated successfully!', 'success');
-        setTimeout(() => {
-          setEditingId(null);
-          setSaveSuccess(false);
-        }, 1000);
+        setEditingItem(null);
+        setEditImage(null);
       } else {
         const { showToast } = await import('../../utils/toast');
-        showToast('Failed to update menu item', 'error');
+        showToast(response.data.message || 'Failed to update menu item', 'error');
       }
     } catch (error) {
       const { showToast } = await import('../../utils/toast');
-      showToast('Failed to update menu item', 'error');
+      showToast(serverMessage(error) || 'Failed to update menu item', 'error');
     } finally {
       setSavingEdit(false);
     }
@@ -270,7 +335,7 @@ const RestaurantMenu: React.FC = () => {
         setMenu(updatedMenu);
         
         // Update cache
-        const cacheKey = `menu_${restaurantId}`;
+        const cacheKey = `admin_menu_${restaurantId}`;
         localStorage.setItem(cacheKey, JSON.stringify(updatedMenu));
         
         const { showToast } = await import('../../utils/toast');
@@ -301,19 +366,14 @@ const RestaurantMenu: React.FC = () => {
       formData.append('name', newMenuItem.name);
       formData.append('price', newMenuItem.price);
       formData.append('description', newMenuItem.description);
-      formData.append('type', newMenuItem.type);
+      formData.append('veg', String(newMenuItem.veg));
       formData.append('category', newMenuItem.category);
       formData.append('image', selectedImage);
 
       const response = await axios.post(
         `${API_URL}/admin/resto/${restaurantId}/addMenu`,
         formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data',
-          },
-          withCredentials: true
-        }
+        { withCredentials: true }
       );
 
       if (response.data.success) {
@@ -324,47 +384,31 @@ const RestaurantMenu: React.FC = () => {
           name: '',
           price: '',
           description: '',
-          type: 'Veg',
+          veg: true,
           category: ''
         });
         setSelectedImage(null);
         
         // Refresh the menu data
-        const res = await axios.get(`${API_URL}/user/resto/${restaurantId}/menu?t=${Date.now()}`, {
-          withCredentials: true,
-          headers: {
-            'Cache-Control': 'no-cache, no-store, must-revalidate',
-            'Pragma': 'no-cache',
-            'Expires': '0'
-          }
-        });
+        const res = await axios.get(ownerMenuUrl(restaurantId), { withCredentials: true });
         
         if (res.data.success) {
-          const items: MenuItem[] = res.data.menu.map((m: any) => ({
-            id: m.id,
-            name: m.name,
-            price: m.price,
-            description: m.description,
-            imageUrl: m.imageUrl,
-            category: m.category,
-            type: m.type,
-            availability: m.availability !== undefined ? m.availability : true
-          }));
+          const items: MenuItem[] = res.data.menu.map(toMenuItem);
           
           setMenu(items);
           
           // Update cache
-          const cacheKey = `menu_${restaurantId}`;
+          const cacheKey = `admin_menu_${restaurantId}`;
           localStorage.setItem(cacheKey, JSON.stringify(items));
           localStorage.setItem(`${cacheKey}_timestamp`, Date.now().toString());
         }
       } else {
         const { showToast } = await import('../../utils/toast');
-        showToast('Failed to add menu item', 'error');
+        showToast(response.data.message || 'Failed to add menu item', 'error');
       }
-    } catch (error: any) {
+    } catch (error) {
       const { showToast } = await import('../../utils/toast');
-      showToast('Failed to add menu item', 'error');
+      showToast(serverMessage(error) || 'Failed to add menu item', 'error');
     } finally {
       setIsAddingMenu(false);
     }
@@ -506,80 +550,21 @@ const RestaurantMenu: React.FC = () => {
                       )}
                     </div>
                     <div className="p-6">
-                      {editingId === item.id ? (
-                        <div className="space-y-4">
-                          <input
-                            type="text"
-                            value={editForm.name}
-                            onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm bg-gray-50 transition-all duration-200"
-                            placeholder="Item name"
-                          />
-                          <input
-                            type="number"
-                            value={editForm.price}
-                            onChange={(e) => setEditForm(prev => ({ ...prev, price: e.target.value }))}
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm bg-gray-50 transition-all duration-200"
-                            placeholder="Price"
-                          />
-                          <textarea
-                            value={editForm.description}
-                            onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
-                            className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm bg-gray-50 transition-all duration-200"
-                            placeholder="Description"
-                            rows={2}
-                          />
-                          <div className="flex space-x-3">
-                            <button
-                              onClick={handleSaveEdit}
-                              disabled={savingEdit}
-                              className={`flex-1 flex items-center justify-center space-x-2 px-4 py-3 rounded-xl text-sm transition-all duration-200 transform active:scale-95 disabled:transform-none shadow-lg hover:shadow-xl ${
-                                saveSuccess 
-                                  ? 'bg-green-600 text-white animate-pulse' 
-                                  : 'bg-green-500 hover:bg-green-600 active:bg-green-700 disabled:bg-green-400 disabled:cursor-not-allowed text-white'
-                              }`}
-                              title="Save changes to this menu item"
-                            >
-                              {savingEdit ? (
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                              ) : saveSuccess ? (
-                                <div className="h-4 w-4 bg-white rounded-full flex items-center justify-center">
-                                  <div className="h-2 w-2 bg-green-600 rounded-full"></div>
-                                </div>
-                              ) : (
-                                <Save className="h-4 w-4" />
-                              )}
-                              <span className="font-medium">{savingEdit ? 'Saving...' : saveSuccess ? 'Saved!' : 'Save'}</span>
-                            </button>
-                            <button
-                              onClick={() => setEditingId(null)}
-                              className="flex-1 flex items-center justify-center space-x-2 bg-gray-500 hover:bg-gray-600 active:bg-gray-700 text-white px-4 py-3 rounded-xl text-sm transition-all duration-200 transform active:scale-95 shadow-lg hover:shadow-xl"
-                              title="Cancel editing and discard changes"
-                            >
-                              <X className="h-4 w-4" />
-                              <span className="font-medium">Cancel</span>
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center justify-between mb-3">
-                            <h3 className="font-bold text-gray-900 text-lg line-clamp-1">{item.name}</h3>
-                            <span className={`px-3 py-1 text-xs rounded-full font-medium ${
-                              item.type === 'Veg' 
-                                ? 'bg-green-100 text-green-800' 
-                                : 'bg-red-100 text-red-800'
-                            }`}>
-                              {item.type}
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 line-clamp-2 mb-4 leading-relaxed">{item.description}</p>
-                          <div className="flex items-center justify-between">
-                            <span className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">₹{item.price}</span>
-                            <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">{item.category}</span>
-                          </div>
-                        </>
-                      )}
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="font-bold text-gray-900 text-lg line-clamp-1">{item.name}</h3>
+                        <span className={`px-3 py-1 text-xs rounded-full font-medium flex-shrink-0 ${
+                          item.veg
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {item.veg ? 'Veg' : 'Non-veg'}
+                        </span>
+                      </div>
+                      <p className="text-sm text-gray-600 line-clamp-2 mb-4 leading-relaxed">{item.description}</p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-orange-600 bg-clip-text text-transparent">₹{item.price}</span>
+                        <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">{item.category}</span>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -623,10 +608,12 @@ const RestaurantMenu: React.FC = () => {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Price
+                  Price (₹)
                 </label>
                 <input
                   type="number"
+                  min={1}
+                  step={1}
                   value={newMenuItem.price}
                   onChange={(e) => setNewMenuItem(prev => ({ ...prev, price: e.target.value }))}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
@@ -650,90 +637,11 @@ const RestaurantMenu: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Type
-                  </label>
-                  <select
-                    value={newMenuItem.type}
-                    onChange={(e) => setNewMenuItem(prev => ({ ...prev, type: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                  >
-                    <option value="Veg">Veg</option>
-                    <option value="Non-Veg">Non-Veg</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Category
-                  </label>
-                  <select
-                    value={newMenuItem.category}
-                    onChange={(e) => setNewMenuItem(prev => ({ ...prev, category: e.target.value }))}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                    required
-                  >
-                    <option value="">Select Category</option>
-                    <option value="Roll">Roll</option>
-                    <option value="Burger">Burger</option>
-                    <option value="Sandwich">Sandwich</option>
-                    <option value="Omelette">Omelette</option>
-                    <option value="Maggie">Maggie</option>
-                    <option value="Mocktail">Mocktail</option>
-                    <option value="Fries">Fries</option>
-                    <option value="Drinks">Drinks</option>
-                  </select>
-                </div>
+                <VegToggle veg={newMenuItem.veg} onChange={(veg) => setNewMenuItem(prev => ({ ...prev, veg }))} />
+                <CategoryField value={newMenuItem.category} onChange={(category) => setNewMenuItem(prev => ({ ...prev, category }))} />
               </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Image
-                </label>
-                <div className="mt-1 flex justify-center px-6 pt-5 pb-6 border-2 border-gray-300 border-dashed rounded-lg hover:border-gray-400 transition-colors">
-                  <div className="space-y-1 text-center">
-                    {selectedImage ? (
-                      <div className="flex flex-col items-center">
-                        <img
-                          src={URL.createObjectURL(selectedImage)}
-                          alt="Preview"
-                          className="h-20 w-20 object-cover rounded-lg"
-                        />
-                        <p className="text-sm text-gray-600 mt-2">{selectedImage.name}</p>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedImage(null)}
-                          className="text-red-600 hover:text-red-800 text-sm"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex flex-col items-center">
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <div className="flex text-sm text-gray-600">
-                          <label className="relative cursor-pointer bg-white rounded-md font-medium text-amber-600 hover:text-amber-500 focus-within:outline-none focus-within:ring-2 focus-within:ring-offset-2 focus-within:ring-amber-500">
-                            <span>Upload a file</span>
-                            <input
-                              type="file"
-                              className="sr-only"
-                              accept="image/*"
-                              onChange={(e) => {
-                                if (e.target.files && e.target.files[0]) {
-                                  setSelectedImage(e.target.files[0]);
-                                }
-                              }}
-                              required
-                            />
-                          </label>
-                        </div>
-                        <p className="text-xs text-gray-500">PNG, JPG, GIF up to 10MB</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <PhotoField file={selectedImage} onChange={setSelectedImage} required />
 
               <div className="flex space-x-3 pt-4">
                 <button
@@ -765,6 +673,94 @@ const RestaurantMenu: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Edit Menu Item Modal */}
+      {editingItem && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Edit Menu Item</h3>
+              <button onClick={() => setEditingItem(null)} className="text-gray-400 hover:text-gray-600" aria-label="Close">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => { e.preventDefault(); handleSaveEdit(); }} className="space-y-4">
+              <PhotoField file={editImage} currentUrl={editingItem.imageUrl} onChange={setEditImage} />
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Item Name</label>
+                <input
+                  type="text"
+                  value={editForm.name}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, name: e.target.value }))}
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
+                <input
+                  type="number"
+                  min={1}
+                  step={1}
+                  value={editForm.price}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, price: e.target.value }))}
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                <textarea
+                  value={editForm.description}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
+                  className={inputClass}
+                  rows={2}
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <VegToggle veg={editForm.veg} onChange={(veg) => setEditForm(prev => ({ ...prev, veg }))} />
+                <CategoryField value={editForm.category} onChange={(category) => setEditForm(prev => ({ ...prev, category }))} />
+              </div>
+
+              <div className="flex space-x-3 pt-4">
+                <button
+                  type="button"
+                  onClick={() => setEditingItem(null)}
+                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+                >
+                  {savingEdit ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                      <span>Saving...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4" />
+                      <span>Save Changes</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <datalist id="menu-categories">
+        {categories.map(category => <option key={category} value={category} />)}
+      </datalist>
     </div>
   );
 };

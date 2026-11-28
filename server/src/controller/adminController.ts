@@ -4,6 +4,29 @@ import { uploadPublicFile } from "../config/storage";
 import bcrypt from "bcrypt";
 import path from "path";
 
+const PHOTO_EXT: Record<string, string> = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif" };
+
+/** A new, unique bucket key for an uploaded dish photo (keys are never reused: uploads are cached as immutable). */
+const menuPhotoKey = (file: Express.Multer.File) => {
+  const ext = path.extname(file.originalname).toLowerCase() || PHOTO_EXT[file.mimetype] || "";
+  return `menu/${Date.now()}-${Math.random().toString(36).substring(2)}${ext}`;
+};
+
+/** Prices are whole rupees. Returns null when the value isn't a sensible price. */
+const parsePrice = (value: unknown): number | null => {
+  const price = Number(value);
+  return Number.isInteger(price) && price > 0 && price <= 100000 ? price : null;
+};
+
+/** The veg flag, from either `veg` ("true"/"false") or the add form's `type` ("Veg"/"Non-Veg"). */
+const parseVeg = (veg: unknown, type: unknown): boolean | undefined => {
+  if (veg === true || veg === "true") return true;
+  if (veg === false || veg === "false") return false;
+  if (type === "Veg") return true;
+  if (type === "Non-Veg") return false;
+  return undefined;
+};
+
 export const createResto = async (req: Request, res: Response) => {
   const { name, location, number } = req.body;
   try {
@@ -507,21 +530,22 @@ export const getAdminAnalytics = async (req: Request, res: Response) => {
 export const addMenu = async (req: Request, res: Response) => {
   try {
     const { restoId } = req.params;
-    const { name, price, description, type, category } = req.body;
+    const { name, price, description, type, veg, category } = req.body;
     const file = req.file;
 
-    if (!name || !price || !description) {
+    if (!name?.trim() || !description?.trim() || !category?.trim()) {
       return res.status(400).send({
         success: false,
-        message: "Name, price, and description are required",
+        message: "Name, price, description and category are required",
       });
     }
 
-    let foodType = false;
-
-    if (type === "Veg") {
-      foodType = true;
+    const priceValue = parsePrice(price);
+    if (priceValue === null) {
+      return res.status(400).send({ success: false, message: "Price must be a whole number of rupees above 0" });
     }
+
+    const foodType = parseVeg(veg, type) ?? false;
 
     if (!file) {
       return res.status(400).send({
@@ -541,14 +565,9 @@ export const addMenu = async (req: Request, res: Response) => {
       });
     }
 
-    const fileExt = path.extname(file.originalname);
-    const fileName = `${Date.now()}-${Math.random()
-      .toString(36)
-      .substring(2)}${fileExt}`;
-
     let publicUrl: string;
     try {
-      publicUrl = await uploadPublicFile(`menu/${fileName}`, file.buffer, file.mimetype);
+      publicUrl = await uploadPublicFile(menuPhotoKey(file), file.buffer, file.mimetype);
     } catch (uploadError) {
       return res.status(500).send({
         success: false,
@@ -559,13 +578,13 @@ export const addMenu = async (req: Request, res: Response) => {
 
     const menuItem = await prisma.menu.create({
       data: {
-        name,
-        price: parseInt(price),
-        description,
+        name: name.trim(),
+        price: priceValue,
+        description: description.trim(),
         imageUrl: publicUrl,
         veg: foodType,
         restoId: parseInt(restoId),
-        category,
+        category: category.trim(),
       },
     });
 
@@ -905,35 +924,78 @@ export const changeOrderStatus = async (req: Request, res: Response) => {
 
 export const editMenu = async (req: Request, res: Response) => {
   try {
-    const { restoId } = req.params;
-    const { name, price, description, menuId } = req.body;
-    const resto = await prisma.resto.findUnique({
-      where: { id: parseInt(restoId) },
-    });
-    if (!resto) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Resto not found" });
+    const restoId = parseInt(req.params.restoId);
+    const { name, price, description, menuId, category, veg, type } = req.body;
+    const id = parseInt(menuId);
+    if (!id) {
+      return res.status(400).send({ success: false, message: "menuId is required" });
     }
-    if (!menuId) {
-      return res
-        .status(404)
-        .send({ success: false, message: "Menu not found" });
-    }
-    const menu = await prisma.menu.update({
-      where: { id: parseInt(menuId) },
-      data: { name, price: parseFloat(price), description },
-    });
 
+    // the dish must belong to the café in the URL
+    const existing = await prisma.menu.findFirst({ where: { id, restoId } });
+    if (!existing) {
+      return res.status(404).send({ success: false, message: "Menu item not found in this restaurant" });
+    }
+
+    const data: { name?: string; price?: number; description?: string; category?: string; veg?: boolean; imageUrl?: string } = {};
+    for (const [field, value] of [["name", name], ["description", description], ["category", category]] as const) {
+      if (value === undefined) continue;
+      if (typeof value !== "string" || !value.trim()) {
+        return res.status(400).send({ success: false, message: `${field} can't be empty` });
+      }
+      data[field] = value.trim();
+    }
+    if (price !== undefined) {
+      const priceValue = parsePrice(price);
+      if (priceValue === null) {
+        return res.status(400).send({ success: false, message: "Price must be a whole number of rupees above 0" });
+      }
+      data.price = priceValue;
+    }
+    const vegValue = parseVeg(veg, type);
+    if (vegValue !== undefined) data.veg = vegValue;
+
+    // a new photo goes to the bucket under a fresh key; without one the current photo stays
+    if (req.file) {
+      try {
+        data.imageUrl = await uploadPublicFile(menuPhotoKey(req.file), req.file.buffer, req.file.mimetype);
+      } catch (uploadError) {
+        return res.status(500).send({
+          success: false,
+          message: "Failed to upload image",
+          error: uploadError instanceof Error ? uploadError.message : String(uploadError),
+        });
+      }
+    }
+
+    const menu = await prisma.menu.update({ where: { id }, data });
     await prisma.resto.update({
-      where: { id: parseInt(restoId) },
-      data: { menuVersion: resto.menuVersion + 1 },
+      where: { id: restoId },
+      data: { menuVersion: { increment: 1 } },
     });
     return res
       .status(200)
       .send({ success: true, message: "Menu updated successfully", menu });
   } catch (error) {
-    return res.status(500).send({ success: false, message: error });
+    return res.status(500).send({
+      success: false,
+      message: "Internal server error",
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+};
+
+/** Every dish of a café for the owner's menu page, including unavailable ones (the customer menu hides those). */
+export const getRestoMenu = async (req: Request, res: Response) => {
+  try {
+    const menu = await prisma.menu.findMany({
+      where: { restoId: parseInt(req.params.restoId) },
+      select: { id: true, name: true, price: true, description: true, imageUrl: true, veg: true, category: true, availability: true },
+      orderBy: [{ category: "asc" }, { name: "asc" }],
+    });
+    return res.status(200).send({ success: true, menu });
+  } catch (error) {
+    return res.status(500).send({ success: false, message: "Internal server error" });
   }
 };
 
@@ -949,9 +1011,24 @@ export const deleteMenu = async (req: Request, res: Response) => {
         .send({ success: false, message: "Resto not found" });
     }
 
-    const menu = await prisma.menu.delete({
-      where: { id: parseInt(menuId) },
-    });
+    const id = parseInt(menuId);
+    const dish = await prisma.menu.findFirst({ where: { id, restoId: resto.id } });
+    if (!dish) {
+      return res.status(404).send({ success: false, message: "Menu item not found in this restaurant" });
+    }
+    // past orders and ads point at the dish, so it can't be deleted once it has them
+    const [orders, ads] = await Promise.all([
+      prisma.orderItem.count({ where: { menuId: id } }),
+      prisma.ads.count({ where: { menuId: id } }),
+    ]);
+    if (orders || ads) {
+      return res.status(409).send({
+        success: false,
+        message: "This dish is in past orders, so it can't be deleted. Mark it unavailable instead.",
+      });
+    }
+
+    const menu = await prisma.menu.delete({ where: { id } });
 
     await prisma.resto.update({
       where: { id: parseInt(restoId) },

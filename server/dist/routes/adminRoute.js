@@ -20,7 +20,14 @@ const upload = (0, multer_1.default)({
         }
     }
 });
-const uploadMiddleware = upload.single('image');
+// a rejected or oversized file becomes a 400 with a readable message instead of an HTML error page
+const uploadMiddleware = (req, res, next) => {
+    upload.single('image')(req, res, (err) => {
+        if (err)
+            return res.status(400).send({ success: false, message: err instanceof Error ? err.message : 'Invalid upload' });
+        next();
+    });
+};
 router.post("/createResto", adminController_1.createResto);
 router.get("/allResto", adminController_1.allResto);
 router.post("/resto/:restoId/addMenu", uploadMiddleware, adminController_1.addMenu);
@@ -32,7 +39,8 @@ router.delete("/resto/:restoId/deleteAds", adminController_1.deleteAds);
 router.post("/changestatus", adminController_1.changeMenuStatus);
 router.get("/resto/:restoId/getMenuVersion", adminController_1.getMenuVersion);
 router.post("/order/changestatus", adminController_1.changeOrderStatus);
-router.post("/resto/:restoId/editMenu", adminController_1.editMenu);
+router.post("/resto/:restoId/editMenu", uploadMiddleware, adminController_1.editMenu);
+router.get("/resto/:restoId/menu", adminController_1.getRestoMenu);
 router.delete("/resto/:restoId/menu/:menuId", adminController_1.deleteMenu);
 router.get("/dashboard/stats", adminController_1.getDashboardStats);
 router.get("/resto/:restaurantId/analytics", adminController_1.getRestaurantAnalytics);

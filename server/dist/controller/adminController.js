@@ -12,11 +12,34 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getUserWalletHistory = exports.addUserWalletBalance = exports.getAllUsers = exports.getDashboardStats = exports.deleteMenu = exports.editMenu = exports.changeOrderStatus = exports.resoStatus = exports.getMenuVersion = exports.changeMenuStatus = exports.deleteAds = exports.getAds = exports.runAds = exports.deliveredOrdersForDay = exports.restoOrderHistory = exports.addMenu = exports.getAdminAnalytics = exports.getRestaurantAnalytics = exports.allResto = exports.createResto = void 0;
+exports.getUserWalletHistory = exports.addUserWalletBalance = exports.getAllUsers = exports.getDashboardStats = exports.deleteMenu = exports.getRestoMenu = exports.editMenu = exports.changeOrderStatus = exports.resoStatus = exports.getMenuVersion = exports.changeMenuStatus = exports.deleteAds = exports.getAds = exports.runAds = exports.deliveredOrdersForDay = exports.restoOrderHistory = exports.addMenu = exports.getAdminAnalytics = exports.getRestaurantAnalytics = exports.allResto = exports.createResto = void 0;
 const db_1 = __importDefault(require("../config/db"));
 const storage_1 = require("../config/storage");
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const path_1 = __importDefault(require("path"));
+const PHOTO_EXT = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif" };
+/** A new, unique bucket key for an uploaded dish photo (keys are never reused: uploads are cached as immutable). */
+const menuPhotoKey = (file) => {
+    const ext = path_1.default.extname(file.originalname).toLowerCase() || PHOTO_EXT[file.mimetype] || "";
+    return `menu/${Date.now()}-${Math.random().toString(36).substring(2)}${ext}`;
+};
+/** Prices are whole rupees. Returns null when the value isn't a sensible price. */
+const parsePrice = (value) => {
+    const price = Number(value);
+    return Number.isInteger(price) && price > 0 && price <= 100000 ? price : null;
+};
+/** The veg flag, from either `veg` ("true"/"false") or the add form's `type` ("Veg"/"Non-Veg"). */
+const parseVeg = (veg, type) => {
+    if (veg === true || veg === "true")
+        return true;
+    if (veg === false || veg === "false")
+        return false;
+    if (type === "Veg")
+        return true;
+    if (type === "Non-Veg")
+        return false;
+    return undefined;
+};
 const createResto = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { name, location, number } = req.body;
     try {
@@ -458,20 +481,22 @@ const getAdminAnalytics = (req, res) => __awaiter(void 0, void 0, void 0, functi
 });
 exports.getAdminAnalytics = getAdminAnalytics;
 const addMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a;
     try {
         const { restoId } = req.params;
-        const { name, price, description, type, category } = req.body;
+        const { name, price, description, type, veg, category } = req.body;
         const file = req.file;
-        if (!name || !price || !description) {
+        if (!(name === null || name === void 0 ? void 0 : name.trim()) || !(description === null || description === void 0 ? void 0 : description.trim()) || !(category === null || category === void 0 ? void 0 : category.trim())) {
             return res.status(400).send({
                 success: false,
-                message: "Name, price, and description are required",
+                message: "Name, price, description and category are required",
             });
         }
-        let foodType = false;
-        if (type === "Veg") {
-            foodType = true;
+        const priceValue = parsePrice(price);
+        if (priceValue === null) {
+            return res.status(400).send({ success: false, message: "Price must be a whole number of rupees above 0" });
         }
+        const foodType = (_a = parseVeg(veg, type)) !== null && _a !== void 0 ? _a : false;
         if (!file) {
             return res.status(400).send({
                 success: false,
@@ -487,13 +512,9 @@ const addMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
                 message: "Restaurant not found",
             });
         }
-        const fileExt = path_1.default.extname(file.originalname);
-        const fileName = `${Date.now()}-${Math.random()
-            .toString(36)
-            .substring(2)}${fileExt}`;
         let publicUrl;
         try {
-            publicUrl = yield (0, storage_1.uploadPublicFile)(`menu/${fileName}`, file.buffer, file.mimetype);
+            publicUrl = yield (0, storage_1.uploadPublicFile)(menuPhotoKey(file), file.buffer, file.mimetype);
         }
         catch (uploadError) {
             return res.status(500).send({
@@ -504,13 +525,13 @@ const addMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         }
         const menuItem = yield db_1.default.menu.create({
             data: {
-                name,
-                price: parseInt(price),
-                description,
+                name: name.trim(),
+                price: priceValue,
+                description: description.trim(),
                 imageUrl: publicUrl,
                 veg: foodType,
                 restoId: parseInt(restoId),
-                category,
+                category: category.trim(),
             },
         });
         yield db_1.default.resto.update({
@@ -827,38 +848,82 @@ const changeOrderStatus = (req, res) => __awaiter(void 0, void 0, void 0, functi
 exports.changeOrderStatus = changeOrderStatus;
 const editMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { restoId } = req.params;
-        const { name, price, description, menuId } = req.body;
-        const resto = yield db_1.default.resto.findUnique({
-            where: { id: parseInt(restoId) },
-        });
-        if (!resto) {
-            return res
-                .status(404)
-                .send({ success: false, message: "Resto not found" });
+        const restoId = parseInt(req.params.restoId);
+        const { name, price, description, menuId, category, veg, type } = req.body;
+        const id = parseInt(menuId);
+        if (!id) {
+            return res.status(400).send({ success: false, message: "menuId is required" });
         }
-        if (!menuId) {
-            return res
-                .status(404)
-                .send({ success: false, message: "Menu not found" });
+        // the dish must belong to the café in the URL
+        const existing = yield db_1.default.menu.findFirst({ where: { id, restoId } });
+        if (!existing) {
+            return res.status(404).send({ success: false, message: "Menu item not found in this restaurant" });
         }
-        const menu = yield db_1.default.menu.update({
-            where: { id: parseInt(menuId) },
-            data: { name, price: parseFloat(price), description },
-        });
+        const data = {};
+        for (const [field, value] of [["name", name], ["description", description], ["category", category]]) {
+            if (value === undefined)
+                continue;
+            if (typeof value !== "string" || !value.trim()) {
+                return res.status(400).send({ success: false, message: `${field} can't be empty` });
+            }
+            data[field] = value.trim();
+        }
+        if (price !== undefined) {
+            const priceValue = parsePrice(price);
+            if (priceValue === null) {
+                return res.status(400).send({ success: false, message: "Price must be a whole number of rupees above 0" });
+            }
+            data.price = priceValue;
+        }
+        const vegValue = parseVeg(veg, type);
+        if (vegValue !== undefined)
+            data.veg = vegValue;
+        // a new photo goes to the bucket under a fresh key; without one the current photo stays
+        if (req.file) {
+            try {
+                data.imageUrl = yield (0, storage_1.uploadPublicFile)(menuPhotoKey(req.file), req.file.buffer, req.file.mimetype);
+            }
+            catch (uploadError) {
+                return res.status(500).send({
+                    success: false,
+                    message: "Failed to upload image",
+                    error: uploadError instanceof Error ? uploadError.message : String(uploadError),
+                });
+            }
+        }
+        const menu = yield db_1.default.menu.update({ where: { id }, data });
         yield db_1.default.resto.update({
-            where: { id: parseInt(restoId) },
-            data: { menuVersion: resto.menuVersion + 1 },
+            where: { id: restoId },
+            data: { menuVersion: { increment: 1 } },
         });
         return res
             .status(200)
             .send({ success: true, message: "Menu updated successfully", menu });
     }
     catch (error) {
-        return res.status(500).send({ success: false, message: error });
+        return res.status(500).send({
+            success: false,
+            message: "Internal server error",
+            error: error instanceof Error ? error.message : "Unknown error",
+        });
     }
 });
 exports.editMenu = editMenu;
+/** Every dish of a café for the owner's menu page, including unavailable ones (the customer menu hides those). */
+const getRestoMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const menu = yield db_1.default.menu.findMany({
+            where: { restoId: parseInt(req.params.restoId) },
+            select: { id: true, name: true, price: true, description: true, imageUrl: true, veg: true, category: true, availability: true },
+            orderBy: [{ category: "asc" }, { name: "asc" }],
+        });
+        return res.status(200).send({ success: true, menu });
+    }
+    catch (error) {
+        return res.status(500).send({ success: false, message: "Internal server error" });
+    }
+});
+exports.getRestoMenu = getRestoMenu;
 const deleteMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { restoId, menuId } = req.params;
@@ -870,9 +935,23 @@ const deleteMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
                 .status(404)
                 .send({ success: false, message: "Resto not found" });
         }
-        const menu = yield db_1.default.menu.delete({
-            where: { id: parseInt(menuId) },
-        });
+        const id = parseInt(menuId);
+        const dish = yield db_1.default.menu.findFirst({ where: { id, restoId: resto.id } });
+        if (!dish) {
+            return res.status(404).send({ success: false, message: "Menu item not found in this restaurant" });
+        }
+        // past orders and ads point at the dish, so it can't be deleted once it has them
+        const [orders, ads] = yield Promise.all([
+            db_1.default.orderItem.count({ where: { menuId: id } }),
+            db_1.default.ads.count({ where: { menuId: id } }),
+        ]);
+        if (orders || ads) {
+            return res.status(409).send({
+                success: false,
+                message: "This dish is in past orders, so it can't be deleted. Mark it unavailable instead.",
+            });
+        }
+        const menu = yield db_1.default.menu.delete({ where: { id } });
         yield db_1.default.resto.update({
             where: { id: parseInt(restoId) },
             data: { menuVersion: resto.menuVersion + 1 },
