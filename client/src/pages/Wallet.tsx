@@ -10,6 +10,7 @@ import {
   TrendingUp,
   Clock
 } from 'lucide-react';
+import { API_URL } from '../config';
 
 interface WalletHistory {
   id: number;
@@ -40,7 +41,7 @@ const WalletPage: React.FC = () => {
       setBalanceLoading(true);
       setBalanceError(false);
       
-      const response = await axios.get('https://cafe-chain.onrender.com/user/getWalletBalance', {
+      const response = await axios.get(`${API_URL}/user/getWalletBalance`, {
         withCredentials: true
       });
       
@@ -61,7 +62,7 @@ const WalletPage: React.FC = () => {
     try {
       setHistoryError(false);
       
-      const response = await axios.get('https://cafe-chain.onrender.com/user/walletHistory', {
+      const response = await axios.get(`${API_URL}/user/walletHistory`, {
         withCredentials: true
       });
       
@@ -94,7 +95,7 @@ const WalletPage: React.FC = () => {
       setIsToppingUp(true);
       setBalanceLoading(true);
       
-      const response = await axios.post('https://cafe-chain.onrender.com/user/addWalletBalance', {
+      const response = await axios.post(`${API_URL}/user/addWalletBalance`, {
         amount: topUpAmount,
         modeOfPayment: paymentMethod
       }, {

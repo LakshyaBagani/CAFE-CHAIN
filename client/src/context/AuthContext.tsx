@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import axios from 'axios';
 import type { ReactNode } from 'react';
+import { API_URL } from '../config';
 
 interface User {
   id: number;
@@ -77,7 +78,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const login = async (email: string, password: string) => {
     try {
-      const response = await axios.post('https://cafe-chain.onrender.com/auth/login', { email, password }, {
+      const response = await axios.post(`${API_URL}/auth/login`, { email, password }, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -110,7 +111,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
 
         // For regular users, fetch user info
-        const userResponse = await axios.get('https://cafe-chain.onrender.com/user/userInfo', {
+        const userResponse = await axios.get(`${API_URL}/user/userInfo`, {
           withCredentials: true
         });
         
@@ -140,7 +141,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const signup = async (name: string, email: string, password: string, number: string) => {
     try {
-      await axios.post('https://cafe-chain.onrender.com/auth/signup', { name, email, password, number }, {
+      await axios.post(`${API_URL}/auth/signup`, { name, email, password, number }, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -169,7 +170,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     // Fire-and-forget backend logout; do not block UI/navigation
     try {
-      await axios.post('https://cafe-chain.onrender.com/auth/logout', {}, { withCredentials: true });
+      await axios.post(`${API_URL}/auth/logout`, {}, { withCredentials: true });
     } catch (_) {
       // ignore network errors
     } finally {

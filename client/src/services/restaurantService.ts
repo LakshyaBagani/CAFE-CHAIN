@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_URL } from '../config';
 
 export interface Restaurant {
   id: number;
@@ -32,7 +33,7 @@ class RestaurantService {
 
   async getRestaurants(): Promise<Restaurant[]> {
     try {
-      const response = await axios.get('https://cafe-chain.onrender.com/admin/allResto');
+      const response = await axios.get(`${API_URL}/admin/allResto`);
       const data = response.data;
       
       if (data.success && data.resto) {

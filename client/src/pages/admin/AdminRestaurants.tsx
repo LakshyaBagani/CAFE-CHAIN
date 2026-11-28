@@ -15,6 +15,7 @@ import {
   Search,
   Filter,
 } from 'lucide-react';
+import { API_URL } from '../../config';
 
 
 const AdminRestaurants: React.FC = () => {
@@ -69,7 +70,7 @@ const AdminRestaurants: React.FC = () => {
     setIsAdding(true);
     try {
       
-      const response = await axios.post('https://cafe-chain.onrender.com/admin/createResto', newRestaurant, {
+      const response = await axios.post(`${API_URL}/admin/createResto`, newRestaurant, {
         headers: {
           'Content-Type': 'application/json',
         },
@@ -110,7 +111,7 @@ const AdminRestaurants: React.FC = () => {
       setIsChangingStatus(restaurant.id);
       const newStatus = !restaurant.isActive;
       
-      const response = await axios.post(`https://cafe-chain.onrender.com/admin/resto/${restaurant.id}/changeStatus`, {
+      const response = await axios.post(`${API_URL}/admin/resto/${restaurant.id}/changeStatus`, {
         status: newStatus
       }, {
         withCredentials: true,

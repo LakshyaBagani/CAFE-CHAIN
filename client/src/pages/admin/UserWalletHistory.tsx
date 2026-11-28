@@ -4,6 +4,7 @@ import axios from 'axios';
 import AdminSidebar from '../../components/AdminSidebar';
 import { ArrowLeft, Wallet, History, Mail, Phone } from 'lucide-react';
 import { showToast } from '../../utils/toast';
+import { API_URL } from '../../config';
 
 interface WalletHistoryItem {
   id: number;
@@ -42,7 +43,7 @@ const UserWalletHistory: React.FC = () => {
   const fetchWalletHistory = async () => {
     try {
       setLoading(true);
-      const response = await axios.get(`https://cafe-chain.onrender.com/admin/users/${userId}/walletHistory`, {
+      const response = await axios.get(`${API_URL}/admin/users/${userId}/walletHistory`, {
         withCredentials: true
       });
       

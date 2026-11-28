@@ -15,6 +15,7 @@ import {
   LogOut
 } from 'lucide-react';
 import { CalendarDays } from 'lucide-react';
+import { API_URL } from '../../config';
 
 
 interface DashboardStats {
@@ -48,7 +49,7 @@ const AdminDashboard: React.FC = () => {
     try {
       setIsFetching(true);
       // Fetch dashboard stats from backend (live data)
-      const resp = await fetch('https://cafe-chain.onrender.com/admin/dashboard/stats', { cache: 'no-store' });
+      const resp = await fetch(`${API_URL}/admin/dashboard/stats`, { cache: 'no-store' });
       const data = await resp.json();
       if (data.success) {
         const restaurantsFromApi = data.data.restaurants || [];

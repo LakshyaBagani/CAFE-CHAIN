@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Mail, Lock, User, Phone, Eye, EyeOff, Coffee, CheckCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const Signup: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -65,7 +66,7 @@ const Signup: React.FC = () => {
 
   const sendOTP = async () => {
     try {
-      const response = await axios.post('https://cafe-chain.onrender.com/auth/sendOTP', {
+      const response = await axios.post(`${API_URL}/auth/sendOTP`, {
         email: formData.email
       }, {
         headers: { 'Content-Type': 'application/json' },
@@ -94,7 +95,7 @@ const Signup: React.FC = () => {
     setError(null);
 
     try {
-      const response = await axios.post('https://cafe-chain.onrender.com/auth/verifyOTP', {
+      const response = await axios.post(`${API_URL}/auth/verifyOTP`, {
         verificationCode: otpCode,
         email: formData.email
       }, {

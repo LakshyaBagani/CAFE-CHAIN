@@ -24,6 +24,7 @@ app.use('/auth', authRoute);
 app.use('/admin', adminRoute);
 app.use('/user', userRoute);
 
-app.listen(3000, () => {
-  console.log("Server is running on port 3000");
+const PORT = Number(process.env.PORT) || 3000;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });

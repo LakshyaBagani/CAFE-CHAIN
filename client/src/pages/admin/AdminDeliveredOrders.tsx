@@ -4,6 +4,7 @@ import axios from 'axios';
 import AdminSidebar from '../../components/AdminSidebar';
 import { Calendar, IndianRupee, PackageCheck, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../../config';
 
 interface DeliveredOrderItem {
   id: number;
@@ -43,7 +44,7 @@ const AdminDeliveredOrders: React.FC = () => {
   useEffect(() => {
     const fetchRestaurants = async () => {
       try {
-        const response = await axios.get('https://cafe-chain.onrender.com/admin/allResto', {
+        const response = await axios.get(`${API_URL}/admin/allResto`, {
           withCredentials: true
         });
         if (response.data?.success && response.data?.resto) {
@@ -85,7 +86,7 @@ const AdminDeliveredOrders: React.FC = () => {
     if (!selectedRestoId) return;
     setLoading(true);
     try {
-      const resp = await axios.post(`https://cafe-chain.onrender.com/admin/resto/${selectedRestoId}/deliveredOrders`, { date });
+      const resp = await axios.post(`${API_URL}/admin/resto/${selectedRestoId}/deliveredOrders`, { date });
       if (resp.data?.success) {
         setOrders(resp.data.orders || []);
       } else {

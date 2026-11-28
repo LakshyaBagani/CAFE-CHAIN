@@ -8,6 +8,7 @@ import {
   Truck, 
   Calendar
 } from 'lucide-react';
+import { API_URL } from '../config';
 
 interface OrderItem {
   id: number;
@@ -56,7 +57,7 @@ const SingleOrderTracking: React.FC = () => {
   const fetchOrder = async () => {
     try {
       setLoading(true);
-      const response = await fetch('https://cafe-chain.onrender.com/user/orderHistory', {
+      const response = await fetch(`${API_URL}/user/orderHistory`, {
         credentials: 'include'
       });
       const data = await response.json();

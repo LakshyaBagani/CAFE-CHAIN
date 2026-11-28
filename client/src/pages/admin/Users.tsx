@@ -4,6 +4,7 @@ import axios from 'axios';
 import AdminSidebar from '../../components/AdminSidebar';
 import { Users as UsersIcon, Mail, Phone, Wallet, CheckCircle, XCircle, Search, Plus, X } from 'lucide-react';
 import { showToast } from '../../utils/toast';
+import { API_URL } from '../../config';
 
 interface User {
   id: number;
@@ -34,7 +35,7 @@ const Users: React.FC = () => {
   const fetchUsers = async () => {
     try {
       setLoading(true);
-      const response = await axios.get('https://cafe-chain.onrender.com/admin/users', {
+      const response = await axios.get(`${API_URL}/admin/users`, {
         withCredentials: true
       });
       
@@ -84,7 +85,7 @@ const Users: React.FC = () => {
     try {
       setIsAddingBalance(true);
       const response = await axios.post(
-        `https://cafe-chain.onrender.com/admin/users/${selectedUser.id}/addWalletBalance`,
+        `${API_URL}/admin/users/${selectedUser.id}/addWalletBalance`,
         { amount: parseFloat(amount) },
         { withCredentials: true }
       );

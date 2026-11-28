@@ -13,7 +13,7 @@ const cors_1 = __importDefault(require("cors"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 app.use((0, cors_1.default)({
-    origin: ["https://cafe-chain.vercel.app", "http://localhost:5173", "https://sojo-cafe.vercel.app"],
+    origin: ["https://cafe-chain.vercel.app", "http://localhost:5173", "https://sojo-cafe.vercel.app", "http://localhost:8080"],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     credentials: true,
 }));
@@ -22,6 +22,7 @@ app.use(express_1.default.json());
 app.use('/auth', authRoute_1.default);
 app.use('/admin', adminRoute_1.default);
 app.use('/user', userRoute_1.default);
-app.listen(3000, () => {
-    console.log("Server is running on port 3000");
+const PORT = Number(process.env.PORT) || 3000;
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
 });

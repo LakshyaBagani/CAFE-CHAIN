@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import AdminSidebar from '../../components/AdminSidebar';
 import { CalendarDays, Save, Plus, Trash2, Sun, Moon } from 'lucide-react';
 import axios from 'axios';
+import { API_URL } from '../../config';
 // import { Link } from 'react-router-dom';
 
 type MealType = 'day' | 'night';
@@ -86,7 +87,7 @@ const Meals: React.FC = () => {
       const menu = type === 'day' ? buildMenuString(p.dayMeals) : buildMenuString(p.nightMeals);
       const k = keyFor(dayIdx, type);
       setSavingMap((prev) => ({ ...prev, [k]: true }));
-      await axios.post('https://cafe-chain.onrender.com/admin/meals/set', { day: p.day, time: type, menu }, { withCredentials: true });
+      await axios.post(`${API_URL}/admin/meals/set`, { day: p.day, time: type, menu }, { withCredentials: true });
       setLastSavedMap((prev) => ({ ...prev, [k]: menu }));
       const { showToast } = await import('../../utils/toast');
       showToast(`${p.day} ${type === 'day' ? 'Day' : 'Night'} menu saved`, 'success');
@@ -127,7 +128,7 @@ const Meals: React.FC = () => {
     const fetchPlans = async () => {
       try {
         setLoadingPlans(true);
-        const resp = await axios.get('https://cafe-chain.onrender.com/admin/meals', { withCredentials: true });
+        const resp = await axios.get(`${API_URL}/admin/meals`, { withCredentials: true });
         if (resp.data?.success && Array.isArray(resp.data.plans)) {
           const byKey = new Map<string, string>();
           for (const p of resp.data.plans as Array<{ day: Weekday; time: MealType; menu: string }>) {

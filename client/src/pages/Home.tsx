@@ -260,6 +260,7 @@ const Home: React.FC = () => {
           background: linear-gradient(135deg, transparent, rgba(255, 255, 255, 0.5), transparent);
           opacity: 0;
           transition: opacity 0.3s ease;
+          pointer-events: none; /* decorative shimmer: must not swallow taps on the Add buttons */
         }
 
         .menu-card:hover::after {
@@ -305,6 +306,7 @@ const Home: React.FC = () => {
           height: 200%;
           background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
           animation: shimmer 8s linear infinite;
+          pointer-events: none;
         }
 
         .promo-banner::after {
@@ -313,6 +315,7 @@ const Home: React.FC = () => {
           inset: 0;
           background: linear-gradient(45deg, transparent 30%, rgba(255,255,255,0.1) 50%, transparent 70%);
           animation: shimmer 3s ease-in-out infinite;
+          pointer-events: none;
         }
 
         .promo-float {

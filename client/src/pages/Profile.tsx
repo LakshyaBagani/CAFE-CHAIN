@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Sliders } from 'lucide-react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 const Profile: React.FC = () => {
   const { user, logout, loading: authLoading } = useAuth();
@@ -109,7 +110,7 @@ const Profile: React.FC = () => {
   const fetchOrders = async () => {
     try {
       setOrdersError(null);
-      const response = await fetch('https://cafe-chain.onrender.com/user/orderHistory', {
+      const response = await fetch(`${API_URL}/user/orderHistory`, {
         credentials: 'include'
       });
       const data = await response.json();
@@ -137,7 +138,7 @@ const Profile: React.FC = () => {
   const handleLogout = async () => {
     setLoading(true);
     try {
-      const response = await axios.post('https://cafe-chain.onrender.com/auth/logout')
+      const response = await axios.post(`${API_URL}/auth/logout`)
       
       const data = await response.data;
       
@@ -639,7 +640,7 @@ const Profile: React.FC = () => {
                   }
                   setChangingPwd(true);
                   try {
-                    const resp = await axios.post('https://cafe-chain.onrender.com/auth/resetPassword', {
+                    const resp = await axios.post(`${API_URL}/auth/resetPassword`, {
                       email: userInfo.email,
                       password: currPwd,
                       newPassword: newPwd,

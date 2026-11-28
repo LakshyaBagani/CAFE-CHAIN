@@ -12,6 +12,7 @@ import {
   Home,
   ChevronDown
 } from 'lucide-react';
+import { API_URL } from '../config';
 
 const Cart: React.FC = () => {
   const { items, updateQuantity, removeItem, clearCart, getTotalPrice, getTotalItems } = useCart();
@@ -55,7 +56,7 @@ const Cart: React.FC = () => {
       };
       
 
-      const response = await fetch(`https://cafe-chain.onrender.com/user/resto/${restaurantId}/order`, {
+      const response = await fetch(`${API_URL}/user/resto/${restaurantId}/order`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

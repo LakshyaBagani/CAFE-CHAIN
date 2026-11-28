@@ -14,7 +14,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getMealPlans = exports.setMealPlan = exports.getUserWalletHistory = exports.addUserWalletBalance = exports.getAllUsers = exports.getDashboardStats = exports.deleteMenu = exports.editMenu = exports.changeOrderStatus = exports.resoStatus = exports.getMenuVersion = exports.changeMenuStatus = exports.deleteAds = exports.getAds = exports.runAds = exports.deliveredOrdersForDay = exports.restoOrderHistory = exports.addMenu = exports.getAdminAnalytics = exports.getRestaurantAnalytics = exports.allResto = exports.createResto = void 0;
 const db_1 = __importDefault(require("../config/db"));
-const supabaseConfig_1 = require("../config/supabaseConfig");
+const storage_1 = require("../config/storage");
 const bcrypt_1 = __importDefault(require("bcrypt"));
 const path_1 = __importDefault(require("path"));
 const createResto = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
@@ -491,20 +491,17 @@ const addMenu = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         const fileName = `${Date.now()}-${Math.random()
             .toString(36)
             .substring(2)}${fileExt}`;
-        const { data: uploadData, error: uploadError } = yield supabaseConfig_1.supabase.storage
-            .from("Menu_Images")
-            .upload(fileName, file.buffer, {
-            contentType: file.mimetype,
-            upsert: false,
-        });
-        if (uploadError) {
+        let publicUrl;
+        try {
+            publicUrl = yield (0, storage_1.uploadPublicFile)(`menu/${fileName}`, file.buffer, file.mimetype);
+        }
+        catch (uploadError) {
             return res.status(500).send({
                 success: false,
                 message: "Failed to upload image",
-                error: uploadError.message,
+                error: uploadError instanceof Error ? uploadError.message : String(uploadError),
             });
         }
-        const { data: { publicUrl }, } = supabaseConfig_1.supabase.storage.from("Menu_Images").getPublicUrl(fileName);
         const menuItem = yield db_1.default.menu.create({
             data: {
                 name,

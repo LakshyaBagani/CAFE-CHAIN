@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { API_URL } from '../config';
 
 type MealType = "day" | "night";
 type Weekday = "Mon" | "Tue" | "Wed" | "Thu" | "Fri" | "Sat" | "Sun";
@@ -53,7 +54,7 @@ const MealPlan: React.FC = () => {
     const fetchPlans = async () => {
       try {
         setLoading(true);
-        const resp = await axios.get('https://cafe-chain.onrender.com/admin/meals', { withCredentials: true });
+        const resp = await axios.get(`${API_URL}/admin/meals`, { withCredentials: true });
         if (resp.data?.success && Array.isArray(resp.data.plans)) {
           const map: Record<string, string> = {};
           (resp.data.plans as MealPlanEntry[]).forEach((p) => {

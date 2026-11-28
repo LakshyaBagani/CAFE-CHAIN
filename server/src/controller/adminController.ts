@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import prisma from "../config/db";
-import { supabase } from "../config/supabaseConfig";
+import { uploadPublicFile } from "../config/storage";
 import bcrypt from "bcrypt";
 import path from "path";
 
@@ -546,24 +546,16 @@ export const addMenu = async (req: Request, res: Response) => {
       .toString(36)
       .substring(2)}${fileExt}`;
 
-    const { data: uploadData, error: uploadError } = await supabase.storage
-      .from("Menu_Images")
-      .upload(fileName, file.buffer, {
-        contentType: file.mimetype,
-        upsert: false,
-      });
-
-    if (uploadError) {
+    let publicUrl: string;
+    try {
+      publicUrl = await uploadPublicFile(`menu/${fileName}`, file.buffer, file.mimetype);
+    } catch (uploadError) {
       return res.status(500).send({
         success: false,
         message: "Failed to upload image",
-        error: uploadError.message,
+        error: uploadError instanceof Error ? uploadError.message : String(uploadError),
       });
     }
-
-    const {
-      data: { publicUrl },
-    } = supabase.storage.from("Menu_Images").getPublicUrl(fileName);
 
     const menuItem = await prisma.menu.create({
       data: {

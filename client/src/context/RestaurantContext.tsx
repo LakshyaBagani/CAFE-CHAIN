@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
 import axios from 'axios';
+import { API_URL } from '../config';
 
 interface Restaurant {
   id: number;
@@ -73,7 +74,7 @@ export const RestaurantProvider: React.FC<RestaurantProviderProps> = ({ children
     setLoading(true);
     
     try {
-      const response = await axios.get('https://cafe-chain.onrender.com/user/restaurants');
+      const response = await axios.get(`${API_URL}/user/restaurants`);
       const data = response.data;
       
       if (data.success && data.restaurants) {
@@ -165,11 +166,11 @@ export const RestaurantProvider: React.FC<RestaurantProviderProps> = ({ children
         // Kick off a background version check and potential refresh
         (async () => {
           try {
-            const vResp = await axios.get(`https://cafe-chain.onrender.com/admin/resto/${restaurantId}/getMenuVersion`, { withCredentials: true });
+            const vResp = await axios.get(`${API_URL}/admin/resto/${restaurantId}/getMenuVersion`, { withCredentials: true });
             const latest = vResp?.data?.menuVersion != null ? String(vResp.data.menuVersion) : null;
             const storedVersion = localStorage.getItem(VERSION_KEY);
             if (!storedVersion || (latest && latest !== storedVersion)) {
-              const response = await axios.get(`https://cafe-chain.onrender.com/user/resto/${restaurantId}/menu`, { withCredentials: true });
+              const response = await axios.get(`${API_URL}/user/resto/${restaurantId}/menu`, { withCredentials: true });
               const data = response.data;
               if (data.success && data.message !== "Resto is closed") {
                 const items = mapApiToMenu(data);
@@ -200,7 +201,7 @@ export const RestaurantProvider: React.FC<RestaurantProviderProps> = ({ children
 
     // 2) No cache → fetch live and persist
     try {
-      const response = await axios.get(`https://cafe-chain.onrender.com/user/resto/${restaurantId}/menu`, {
+      const response = await axios.get(`${API_URL}/user/resto/${restaurantId}/menu`, {
         withCredentials: true
       });
       const data = response.data;
@@ -222,7 +223,7 @@ export const RestaurantProvider: React.FC<RestaurantProviderProps> = ({ children
         } catch {}
         // fetch and store version after data
         try {
-          const vResp = await axios.get(`https://cafe-chain.onrender.com/admin/resto/${restaurantId}/getMenuVersion`, { withCredentials: true });
+          const vResp = await axios.get(`${API_URL}/admin/resto/${restaurantId}/getMenuVersion`, { withCredentials: true });
           const latest = vResp?.data?.menuVersion;
           if (latest !== undefined && latest !== null) {
             localStorage.setItem(VERSION_KEY, String(latest));

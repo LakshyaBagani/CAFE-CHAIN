@@ -13,6 +13,7 @@ import {
   Coffee,
   Download
 } from 'lucide-react';
+import { API_URL } from '../../config';
 
 interface DailySales {
   date: string;
@@ -57,7 +58,7 @@ const RestaurantAnalytics: React.FC = () => {
     try {
       setLoading(true);
       
-      const response = await axios.get(`https://cafe-chain.onrender.com/admin/resto/${restaurantId}/analytics`, {
+      const response = await axios.get(`${API_URL}/admin/resto/${restaurantId}/analytics`, {
         params: { period: '7d' },
         withCredentials: true
       });

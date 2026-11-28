@@ -19,6 +19,7 @@ import {
   Star,
   TrendingUp
 } from 'lucide-react';
+import { API_URL } from '../config';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -75,7 +76,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
   const fetchLocations = async () => {
     try {
       // Always fetch fresh data on reload - no caching
-      const response = await fetch('https://cafe-chain.onrender.com/admin/allResto');
+      const response = await fetch(`${API_URL}/admin/allResto`);
       const data = await response.json();
       
       if (data.success && data.resto) {

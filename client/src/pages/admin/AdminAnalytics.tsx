@@ -17,6 +17,7 @@ import {
   ArrowLeft,
   LogOut
 } from 'lucide-react';
+import { API_URL } from '../../config';
 
 interface AnalyticsData {
   totalRevenue: number;
@@ -62,7 +63,7 @@ const AdminAnalytics: React.FC = () => {
     try {
       setLoading(true);
       
-      const response = await axios.get(`https://cafe-chain.onrender.com/admin/analytics`, {
+      const response = await axios.get(`${API_URL}/admin/analytics`, {
         params: { period: '7d' },
         withCredentials: true
       });
